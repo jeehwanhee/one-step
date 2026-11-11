@@ -1,7 +1,9 @@
 package com.jeepark.onestep.ui.components.dialogs
 
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.animation.core.animateFloatAsState
@@ -49,7 +51,6 @@ import com.jeepark.onestep.ui.theme.SecondaryBorder
 
 // ===== 퀘스트 조건 다이얼로그 =====
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun QuestInputDialog(
     isLoading: Boolean,
@@ -87,14 +88,17 @@ fun QuestInputDialog(
                 // 기분 섹션
                 Text("지금 기분", fontSize = 10.sp, color = MutedText, letterSpacing = 1.2.sp,
                     modifier = Modifier.padding(bottom = 7.dp))
-                // 글꼴이 크거나 화면이 좁으면 칩이 다음 줄로 넘어간다
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                // 칩은 같은 폭으로 나누고, 글꼴이 크거나 화면이 좁으면 칩 안에서 줄바꿈한다
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(bottom = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Mood.entries.forEach { mood ->
-                        MoodChip(mood.label(), selectedMood == mood) { if (!isLoading) selectedMood = mood }
+                        MoodChip(
+                            text     = mood.label(),
+                            selected = selectedMood == mood,
+                            modifier = Modifier.weight(1f).fillMaxHeight()
+                        ) { if (!isLoading) selectedMood = mood }
                     }
                 }
 
@@ -154,14 +158,14 @@ private fun Mood.label(): String = when (this) {
 }
 
 @Composable
-private fun MoodChip(text: String, selected: Boolean, onClick: () -> Unit) {
+private fun MoodChip(text: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(
-        modifier = Modifier
+        modifier = modifier
             .clip(RoundedCornerShape(10.dp))
             .background(if (selected) PrimaryGreen.copy(alpha = 0.14f) else SecondaryBackground)
             .border(1.dp, if (selected) PrimaryGreen else SecondaryBorder, RoundedCornerShape(10.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 7.dp),
+            .padding(horizontal = 4.dp, vertical = 7.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
@@ -169,7 +173,7 @@ private fun MoodChip(text: String, selected: Boolean, onClick: () -> Unit) {
             color      = if (selected) PrimaryGreen else MutedText,
             fontSize   = 10.sp,
             fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
-            maxLines   = 1
+            textAlign  = TextAlign.Center
         )
     }
 }
