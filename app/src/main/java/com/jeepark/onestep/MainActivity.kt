@@ -40,6 +40,7 @@ import com.jeepark.onestep.ui.screens.signup.SignupScreen
 import com.jeepark.onestep.ui.screens.start.InitScreen
 import com.jeepark.onestep.ui.screens.survey.InitQuestionScreen
 import com.jeepark.onestep.ui.theme.OneStepTheme
+import com.jeepark.onestep.platform.location.LOCATION_PERMISSION
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -92,7 +93,7 @@ fun MyNavGraph() {
     LaunchedEffect(Unit) {
         // 권한 요청 1회만 (회전·재구성 시 다이얼로그 반복 방지)
         if (permissionPolicy.shouldRequestPermissions()) {
-            locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+            locationPermissionLauncher.launch(LOCATION_PERMISSION)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }

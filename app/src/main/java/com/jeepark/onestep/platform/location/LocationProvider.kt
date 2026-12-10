@@ -20,6 +20,12 @@ interface LocationProvider {
     fun refresh()
 }
 
+/**
+ * 앱이 쓰는 위치 권한: 대략적인 위치만.
+ * 날씨(기상청 5km 격자)와 근처 공원 찾기에는 이것으로 충분하고, 정밀 위치는 Google Play 선언이 필요하다.
+ */
+const val LOCATION_PERMISSION = android.Manifest.permission.ACCESS_COARSE_LOCATION
+
 /** Google Play 서비스의 Fused Location 기반 구현. */
 class FusedLocationProvider(context: Context) : LocationProvider {
 
@@ -34,7 +40,7 @@ class FusedLocationProvider(context: Context) : LocationProvider {
     override fun refresh() {
         // 권한 체크 — 거부 상태에서 호출하면 SecurityException이 나므로 미리 막는다
         val granted = ContextCompat.checkSelfPermission(
-            appContext, android.Manifest.permission.ACCESS_FINE_LOCATION
+            appContext, LOCATION_PERMISSION
         ) == android.content.pm.PackageManager.PERMISSION_GRANTED
         if (!granted) return
 
