@@ -92,16 +92,44 @@ class QuestRepositoryImplTest {
 
     // ===== 자리표시자 치환 =====
 
-    @Test
-    fun `자리표시자는 가까운 장소 이름으로 바뀌어서 추천 서비스에 넘어간다`() = runTest {
-        val park = Place(type = "park", name = "서울숲", lat = cityHall.lat + 0.005, lng = cityHall.lng)
-        val list = listOf(Quest(index = 1, questName = "{공원}에서 산책하기", difficulty = 3, confirmQuestion = "{공원}은 어땠나요?"))
-        val f = Fixture(quests = list, places = listOf(park), location = cityHall)
+    private val seoulForest = Place(type = "park", name = "서울숲", lat = cityHall.lat + 0.005, lng = cityHall.lng)
+    private val parkQuest = Quest(index = 1, questName = "{공원}에서 산책하기", difficulty = 3, confirmQuestion = "{공원}은 어땠나요?")
 
-        f.repository.fetchFilteredQuests(ratios, useGemini = true)
+    @Test
+    fun `추천 서비스에는 장소 이름 없이 원래 문구를 넘기고, 고른 뒤에 기기 안에서 장소 이름을 넣는다`() = runTest {
+        val f = Fixture(quests = listOf(parkQuest), places = listOf(seoulForest), location = cityHall)
+
+        val result = f.repository.fetchFilteredQuests(ratios, useGemini = true)
 
         val sent = f.ranker.receivedQuests!!.single()
-        assertEquals("서울숲에서 산책하기", sent.questName)
-        assertEquals("서울숲은 어땠나요?", sent.confirmQuestion)
+        assertEquals("{공원}에서 산책하기", sent.questName)
+        assertEquals("{공원}은 어땠나요?", sent.confirmQuestion)
+
+        val shown = result.single()
+        assertEquals("서울숲에서 산책하기", shown.questName)
+        assertEquals("서울숲은 어땠나요?", shown.confirmQuestion)
+        assertEquals("{공원}에서 산책하기", shown.storedName)
+        assertEquals("{공원}은 어땠나요?", shown.storedQuestion)
+    }
+
+    @Test
+    fun `추천을 쓰지 않을 때도 고른 퀘스트에 장소 이름을 넣는다`() = runTest {
+        val f = Fixture(quests = listOf(parkQuest), places = listOf(seoulForest), location = cityHall)
+
+        val shown = f.repository.fetchFilteredQuests(ratios, useGemini = false).single()
+
+        assertEquals("서울숲에서 산책하기", shown.questName)
+        assertEquals("{공원}에서 산책하기", shown.storedName)
+    }
+
+    @Test
+    fun `추천 서비스가 실패해도 고른 퀘스트에 장소 이름을 넣는다`() = runTest {
+        val f = Fixture(quests = listOf(parkQuest), places = listOf(seoulForest), location = cityHall)
+        f.ranker.error = java.io.IOException("Gemini 오류")
+
+        val shown = f.repository.fetchFilteredQuests(ratios, useGemini = true).single()
+
+        assertEquals("서울숲에서 산책하기", shown.questName)
+        assertEquals("{공원}에서 산책하기", shown.storedName)
     }
 }

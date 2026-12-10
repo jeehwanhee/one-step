@@ -1,6 +1,7 @@
 package com.jeepark.onestep.data.local
 
 import android.content.Context
+import android.content.SharedPreferences
 import com.jeepark.onestep.data.repository.ActiveQuestStore
 import com.jeepark.onestep.domain.model.Quest
 
@@ -9,8 +10,9 @@ import com.jeepark.onestep.domain.model.Quest
  * 파일 이름([FILE_NAME])과 키는 이전 MainViewModel 구현과 동일하게 유지해야 한다 —
  * 바뀌면 앱 업데이트 후 저장돼 있던 진행 중 퀘스트가 사라진다.
  */
-class SharedPrefsActiveQuestStore(context: Context) : ActiveQuestStore {
-    private val prefs = context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
+class SharedPrefsActiveQuestStore(private val prefs: SharedPreferences) : ActiveQuestStore {
+
+    constructor(context: Context) : this(context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE))
 
     override fun save(quest: Quest) {
         prefs.edit()
@@ -19,6 +21,8 @@ class SharedPrefsActiveQuestStore(context: Context) : ActiveQuestStore {
             .putInt(KEY_DIFFICULTY, quest.difficulty)
             .putString(KEY_CONFIRM_QUESTION, quest.confirmQuestion)
             .putInt(KEY_QUEST_EXP, quest.questEXP)
+            .putString(KEY_TEMPLATE_NAME, quest.templateName)
+            .putString(KEY_TEMPLATE_QUESTION, quest.templateQuestion)
             .apply()
     }
 
@@ -33,7 +37,10 @@ class SharedPrefsActiveQuestStore(context: Context) : ActiveQuestStore {
             questName       = name,
             difficulty      = prefs.getInt(KEY_DIFFICULTY, 1),
             confirmQuestion = prefs.getString(KEY_CONFIRM_QUESTION, "") ?: "",
-            questEXP        = prefs.getInt(KEY_QUEST_EXP, 0)
+            questEXP        = prefs.getInt(KEY_QUEST_EXP, 0),
+            // 이전 버전이 저장한 값에는 없다 → 빈 문자열 (저장할 때 questName을 그대로 씀)
+            templateName     = prefs.getString(KEY_TEMPLATE_NAME, "") ?: "",
+            templateQuestion = prefs.getString(KEY_TEMPLATE_QUESTION, "") ?: "",
         )
     }
 
@@ -44,5 +51,7 @@ class SharedPrefsActiveQuestStore(context: Context) : ActiveQuestStore {
         const val KEY_DIFFICULTY = "difficulty"
         const val KEY_CONFIRM_QUESTION = "confirmQuestion"
         const val KEY_QUEST_EXP = "questEXP"
+        const val KEY_TEMPLATE_NAME = "templateName"
+        const val KEY_TEMPLATE_QUESTION = "templateQuestion"
     }
 }

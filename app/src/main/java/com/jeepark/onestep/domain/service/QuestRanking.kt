@@ -18,7 +18,8 @@ fun buildRankingPrompt(quests: List<Quest>, weather: String): String {
             array.put(JSONObject().apply {
                 put("id", i)
                 put("index", q.index)
-                put("name", q.questName)
+                // 위치에서 나온 장소 이름은 보내지 않는다: 자리표시자는 "근처 공원" 같은 일반 이름으로
+                put("name", withFallbackNames(q.questName))
                 put("difficulty", q.difficulty)
             })
         }

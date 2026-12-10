@@ -22,6 +22,10 @@ class FakeUserRepository(
     var shouldFail: Boolean = false,
     var failureMessage: String = "테스트 실패"
 ) : UserRepository {
+    /** 마지막으로 저장한 포기 기록. */
+    var lastGiveUpEntry: Map<String, Any>? = null
+        private set
+
 
     private val userState = MutableStateFlow(user)
 
@@ -123,6 +127,7 @@ class FakeUserRepository(
         resultsQueue: List<Int>,
         giveUpEntry: Map<String, Any>
     ): Result<Unit> = write {
+        lastGiveUpEntry = giveUpEntry
         user = user?.copy(questResultsQueue = resultsQueue)
     }
 

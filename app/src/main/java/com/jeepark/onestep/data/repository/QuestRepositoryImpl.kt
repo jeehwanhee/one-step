@@ -44,23 +44,26 @@ class QuestRepositoryImpl(
         // 2. 비율에 맞게 SAMPLE_SIZE개 샘플링
         val sampled = sampleByRatio(allQuests, ratios, SAMPLE_SIZE, random)
 
-        // 3. {공원}/{도서관} 등 플레이스홀더를 사용자 위치 기반 실제 장소명으로 치환
-        val substituted = substitutePlaceholders(sampled)
+        // 3. 고르기: 일일 한도 초과면 무작위, 아니면 추천 서비스 (장소 이름을 넣기 전의 원래 문구로)
+        val selected = if (useGemini) rank(sampled) else randomSelection(sampled, random)
 
-        // 4. 일일 한도 초과 시 추천 서비스를 건너뛰고 무작위로 고른다
-        if (!useGemini) return randomSelection(substituted, random)
+        // 4. {공원}/{도서관} 등 자리표시자를 사용자 위치 기반 실제 장소명으로 치환 — 기기 안에서만.
+        //    위치에서 나온 장소 이름이 추천 서비스(Gemini)로 나가지 않도록 반드시 고른 뒤에 한다.
+        return substitutePlaceholders(selected)
+    }
 
-        // 5. 날씨 조회 (실패해도 "정보 없음"으로 계속 진행)
+    private suspend fun rank(candidates: List<Quest>): List<Quest> {
+        // 날씨 조회 (실패해도 "정보 없음"으로 계속 진행)
         val weatherText = weather.describeCurrentWeather()
 
-        // 6. 추천 서비스로 선별 (실패하면 무작위 선택으로 대신)
+        // 추천 서비스로 선별 (실패하면 무작위 선택으로 대신)
         return try {
-            ranker.select(substituted, weatherText)
+            ranker.select(candidates, weatherText)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             android.util.Log.e("QuestRepo", "추천 선별 실패, 무작위로 대신함", e)
-            randomSelection(substituted, random)
+            randomSelection(candidates, random)
         }
     }
 

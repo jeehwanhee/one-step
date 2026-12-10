@@ -1,5 +1,6 @@
 package com.jeepark.onestep.domain.model
 
+import com.google.firebase.firestore.Exclude
 import com.google.firebase.firestore.IgnoreExtraProperties
 
 // `quests` 문서에는 앱이 쓰기만 하는 통계용 필드 giveUpReasons가 있다([QuestFields.GIVE_UP_REASONS]).
@@ -7,11 +8,26 @@ import com.google.firebase.firestore.IgnoreExtraProperties
 @IgnoreExtraProperties
 data class Quest(
     val index: Int = 0,
+    /** 화면에 보여줄 이름. 자리표시자를 기기 안에서 실제 장소 이름으로 바꾼 뒤의 값일 수 있다. */
     val questName: String = "",
     val difficulty: Int = 1,
     val confirmQuestion: String = "",
     val questEXP: Int = 0,
-)
+    /**
+     * 장소 이름을 넣기 전의 원래 문구("{공원}에서 산책하기"). 자리표시자를 바꾼 적이 없으면 빈 문자열.
+     * 위치에서 나온 장소 이름은 기기 밖(Firestore·Gemini)으로 내보내지 않으므로, 저장할 때는 [storedName]을 쓴다.
+     */
+    val templateName: String = "",
+    val templateQuestion: String = "",
+) {
+    /** 서버에 저장할 이름: 장소 이름이 들어가지 않은 원래 문구. */
+    @get:Exclude
+    val storedName: String get() = templateName.ifEmpty { questName }
+
+    /** 서버에 저장할 확인 질문: 장소 이름이 들어가지 않은 원래 문구. */
+    @get:Exclude
+    val storedQuestion: String get() = templateQuestion.ifEmpty { confirmQuestion }
+}
 
 @IgnoreExtraProperties
 data class PrevQuest(

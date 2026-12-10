@@ -54,6 +54,7 @@ import com.jeepark.onestep.ui.theme.CreamBackground
 import com.jeepark.onestep.ui.theme.MutedText
 import com.jeepark.onestep.ui.theme.PrimaryGreen
 import com.jeepark.onestep.ui.theme.SecondaryBorder
+import com.jeepark.onestep.domain.model.LegalLinks
 
 @Composable
 fun SignupScreen(
@@ -181,7 +182,7 @@ fun SignupScreen(
                     checked  = state.agreeTerms,
                     onToggle = vm::onTermsToggled,
                     label    = "이용약관",
-                    url      = "https://marmalade-locket-e42.notion.site/33c74db951cd80249c4dc61ed6817ba6?source=copy_link",
+                    url      = LegalLinks.TERMS,
                     context  = context
                 )
                 Spacer(Modifier.height(8.dp))
@@ -189,7 +190,7 @@ fun SignupScreen(
                     checked  = state.agreePrivacy,
                     onToggle = vm::onPrivacyToggled,
                     label    = "개인정보 처리방침",
-                    url      = "https://marmalade-locket-e42.notion.site/33c74db951cd8022a9c2f5d195d648b7?source=copy_link",
+                    url      = LegalLinks.PRIVACY,
                     context  = context
                 )
                 Spacer(Modifier.height(16.dp))

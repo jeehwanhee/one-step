@@ -54,4 +54,17 @@ class QuestRulesTest {
             "questName", "questEXP", "difficulty", "confirmQuestion", "confirmAnswer", "doneDate"
         ), map.keys)
     }
+
+    @Test
+    fun `완료 기록에는 장소 이름이 아닌 원래 문구를 저장한다`() {
+        val template = Quest(index = 1, questName = "{공원}에서 산책하기", confirmQuestion = "{공원}은 어땠나요?", questEXP = 10)
+        val shown = com.jeepark.onestep.domain.service.resolvePlaceholders(listOf(template)) { type ->
+            com.jeepark.onestep.domain.model.Place(type = type, name = "서울숲")
+        }.single()
+
+        val map = computeQuestCompletion(User().progression(), shown, "답", "2026.09.28 10:00:00").toPrevQuestMap()
+
+        assertEquals("{공원}에서 산책하기", map["questName"])
+        assertEquals("{공원}은 어땠나요?", map["confirmQuestion"])
+    }
 }

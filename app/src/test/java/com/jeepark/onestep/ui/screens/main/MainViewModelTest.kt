@@ -135,6 +135,18 @@ class MainViewModelTest {
         assertEquals(listOf(7 to GiveUpReason.BAD_SITUATION), f.questRepo.giveUpRecords)
     }
 
+    @Test
+    fun `포기 기록에는 장소 이름이 아닌 원래 문구를 저장한다`() {
+        val f = Fixture(User())
+        val shown = com.jeepark.onestep.domain.service.resolvePlaceholders(
+            listOf(quest.copy(questName = "{공원} 벤치에 앉기")),
+        ) { type -> com.jeepark.onestep.domain.model.Place(type = type, name = "서울숲") }.single()
+
+        f.viewModel.saveGiveUpQuest(shown, reason = GiveUpReason.BAD_SITUATION, onSuccess = {}, onError = {})
+
+        assertEquals("{공원} 벤치에 앉기", f.userRepo.lastGiveUpEntry!!["questName"])
+    }
+
     // ===== 퀘스트 조회 =====
 
     @Test

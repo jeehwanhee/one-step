@@ -211,7 +211,7 @@ class MainViewModel(
         val newResultsQueue = giveUpResultsQueue(currentUser.progression())
 
         val giveUpEntry = mapOf(
-            GiveUpEntryFields.QUEST_NAME to quest.questName,
+            GiveUpEntryFields.QUEST_NAME to quest.storedName,  // 장소 이름이 들어가지 않은 원래 문구
             GiveUpEntryFields.REASON     to reason.code
         )
 

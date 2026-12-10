@@ -3,6 +3,7 @@ package com.jeepark.onestep.domain.service
 import com.jeepark.onestep.domain.model.Quest
 import org.json.JSONArray
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.random.Random
@@ -35,6 +36,16 @@ class QuestRankingTest {
             assertEquals(quest.questName, item.getString("name"))
             assertEquals(quest.difficulty, item.getInt("difficulty"))
         }
+    }
+
+    @Test
+    fun `프롬프트에는 자리표시자 대신 위치와 무관한 일반 이름이 들어간다`() {
+        val list = listOf(Quest(index = 1, questName = "{공원}에서 산책하기", difficulty = 2))
+
+        val prompt = buildRankingPrompt(list, "정보 없음")
+
+        assertEquals("근처 공원에서 산책하기", questsInPrompt(prompt).getJSONObject(0).getString("name"))
+        assertFalse(prompt.contains("{공원}"))
     }
 
     // ===== 응답 해석 =====

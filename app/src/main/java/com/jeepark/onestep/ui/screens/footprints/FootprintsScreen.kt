@@ -32,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.jeepark.onestep.domain.service.withFallbackNames
 import com.jeepark.onestep.domain.model.PrevQuest
 import com.jeepark.onestep.domain.rules.QuestDate
 import com.jeepark.onestep.domain.rules.computeQuestStats
@@ -172,7 +173,8 @@ private fun CompletedQuestCard(quest: PrevQuest, modifier: Modifier = Modifier) 
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text       = quest.questName,
+                    // 기록은 장소 이름 없이 저장되므로 "근처 공원" 같은 일반 이름으로 보여준다
+                    text       = withFallbackNames(quest.questName),
                     fontSize   = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                     color      = HeadingText,
@@ -187,7 +189,7 @@ private fun CompletedQuestCard(quest: PrevQuest, modifier: Modifier = Modifier) 
             }
 
             Spacer(Modifier.height(8.dp))
-            Text(text = "Q. ${quest.confirmQuestion}", fontSize = 12.sp, color = MutedText)
+            Text(text = "Q. ${withFallbackNames(quest.confirmQuestion)}", fontSize = 12.sp, color = MutedText)
             Spacer(Modifier.height(4.dp))
             Text(text = "A. ${quest.confirmAnswer}", fontSize = 12.sp, color = HeadingText)
 

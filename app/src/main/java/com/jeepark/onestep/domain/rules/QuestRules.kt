@@ -56,10 +56,10 @@ fun computeQuestCompletion(
         newDifficultyQueue = (progression.difficultyQueue + quest.difficulty.toDouble()).takeLast(RECENT_QUEUE_SIZE),
         newResultsQueue    = (progression.resultsQueue + 1).takeLast(RECENT_QUEUE_SIZE),
         prevQuest          = PrevQuest(
-            questName       = quest.questName,
+            questName       = quest.storedName,      // 장소 이름이 들어가지 않은 원래 문구
             questEXP        = quest.questEXP,
             difficulty      = quest.difficulty,
-            confirmQuestion = quest.confirmQuestion,
+            confirmQuestion = quest.storedQuestion,
             confirmAnswer   = answer,
             doneDate        = doneDate,
         ),

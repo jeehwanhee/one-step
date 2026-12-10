@@ -43,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.jeepark.onestep.domain.model.LegalLinks
 
 private val S_BG      = Color(0xFFFDF8F0)
 private val S_CARD    = Color(0xFFFFFFFF)
@@ -140,7 +141,7 @@ fun SettingScreen(
 
         SettingCard {
             ArrowRow("이용약관 및 개인정보 처리방침") {
-                val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://marmalade-locket-e42.notion.site/33c74db951cd80f7a971c4c612982379?source=copy_link"))
+                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(LegalLinks.ALL))
                 context.startActivity(intent)
             }
         }
