@@ -15,8 +15,8 @@ android {
         applicationId = "com.jeepark.onestep"
         minSdk = 28
         targetSdk = 36
-        versionCode = 13
-        versionName = "3.0"
+        versionCode = 15
+        versionName = "3.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
