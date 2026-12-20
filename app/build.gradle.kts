@@ -15,8 +15,8 @@ android {
         applicationId = "com.jeepark.onestep"
         minSdk = 28
         targetSdk = 36
-        versionCode = 15
-        versionName = "3.2"
+        versionCode = 17
+        versionName = "3.3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -27,8 +27,6 @@ android {
         }
         val geminiKey = properties.getProperty("GEMINI_API_KEY") ?: ""
         buildConfigField("String", "GEMINI_API_KEY", "\"$geminiKey\"")
-        val kmaKey = properties.getProperty("KMA_API_KEY") ?: ""
-        buildConfigField("String", "KMA_API_KEY", "\"$kmaKey\"")
     }
     
     buildTypes {
@@ -96,7 +94,6 @@ dependencies {
     implementation("com.google.firebase:firebase-firestore")
 
     implementation("com.google.android.gms:play-services-auth:21.0.0")
-    implementation("com.google.android.gms:play-services-location:21.3.0")
 
     implementation("com.squareup.retrofit2:retrofit:2.11.0")
     implementation("com.squareup.retrofit2:converter-gson:2.11.0")

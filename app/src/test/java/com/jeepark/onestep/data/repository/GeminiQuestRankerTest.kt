@@ -31,7 +31,7 @@ class GeminiQuestRankerTest {
         val f = Fixture()
         f.service.response = replyOf("[4,0,9]")
 
-        val result = f.ranker.select(quests, weather = "기온 3.0°C, 비")
+        val result = f.ranker.select(quests)
 
         assertEquals(listOf(quests[4], quests[0], quests[9]), result)
     }
@@ -42,7 +42,7 @@ class GeminiQuestRankerTest {
         val http = HttpException(Response.error<Any>(429, "quota exceeded".toResponseBody(null)))
         f.service.error = http
 
-        val failure = runCatching { f.ranker.select(quests, "정보 없음") }.exceptionOrNull()
+        val failure = runCatching { f.ranker.select(quests) }.exceptionOrNull()
 
         assertSame(http, failure)
     }

@@ -136,11 +136,11 @@ class MainViewModelTest {
     }
 
     @Test
-    fun `포기 기록에는 장소 이름이 아닌 원래 문구를 저장한다`() {
+    fun `포기 기록에는 화면용 이름이 아닌 원래 문구를 저장한다`() {
         val f = Fixture(User())
         val shown = com.jeepark.onestep.domain.service.resolvePlaceholders(
             listOf(quest.copy(questName = "{공원} 벤치에 앉기")),
-        ) { type -> com.jeepark.onestep.domain.model.Place(type = type, name = "서울숲") }.single()
+        ).single()
 
         f.viewModel.saveGiveUpQuest(shown, reason = GiveUpReason.BAD_SITUATION, onSuccess = {}, onError = {})
 

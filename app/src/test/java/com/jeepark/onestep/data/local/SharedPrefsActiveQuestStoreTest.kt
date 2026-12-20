@@ -1,8 +1,6 @@
 package com.jeepark.onestep.data.local
 
-import com.jeepark.onestep.domain.model.Place
 import com.jeepark.onestep.domain.model.Quest
-import com.jeepark.onestep.domain.service.resolvePlaceholders
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -13,9 +11,11 @@ class SharedPrefsActiveQuestStoreTest {
     private val store = SharedPrefsActiveQuestStore(prefs)
 
     @Test
-    fun `장소 이름을 넣은 퀘스트를 저장했다 불러와도 저장용 원래 문구가 남는다`() {
-        val template = Quest(index = 3, questName = "{공원}에서 산책하기", difficulty = 2, confirmQuestion = "{공원}은 어땠나요?", questEXP = 8)
-        val shown = resolvePlaceholders(listOf(template)) { type -> Place(type = type, name = "서울숲") }.single()
+    fun `이전 버전이 실제 장소 이름을 넣어 저장한 퀘스트도 저장용 원래 문구가 남는다`() {
+        val shown = Quest(
+            index = 3, questName = "서울숲에서 산책하기", difficulty = 2, confirmQuestion = "서울숲은 어땠나요?", questEXP = 8,
+            templateName = "{공원}에서 산책하기", templateQuestion = "{공원}은 어땠나요?",
+        )
 
         store.save(shown)
         val loaded = store.load()!!

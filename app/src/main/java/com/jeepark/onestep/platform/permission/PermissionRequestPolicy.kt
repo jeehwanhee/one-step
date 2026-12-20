@@ -4,7 +4,7 @@ import com.jeepark.onestep.data.repository.SettingsRepository
 import com.jeepark.onestep.platform.notification.NotificationScheduler
 
 /**
- * 앱 시작 시 위치·알림 권한을 언제 물어보고 알림을 언제 예약할지의 정책.
+ * 앱 시작 시 알림 권한을 언제 물어보고 알림을 언제 예약할지의 정책.
  * 실제 권한 요청 창(런처)은 Activity에 남기고, "물어볼지·예약할지"의 판단과 기록만 여기서 한다.
  */
 class PermissionRequestPolicy(

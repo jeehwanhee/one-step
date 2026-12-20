@@ -8,27 +8,25 @@ import kotlin.random.Random
 // Gemini에게 오늘 할 만한 퀘스트를 골라 달라고 요청하는 프롬프트와, 응답 해석 (네트워크 없이 테스트 가능).
 
 /**
- * 후보 퀘스트와 날씨로 Gemini에 보낼 프롬프트를 만든다.
+ * 후보 퀘스트로 Gemini에 보낼 프롬프트를 만든다.
  * 퀘스트는 JSONObject로 직렬화해서 이름에 따옴표·역슬래시·줄바꿈이 있어도 깨지지 않는다.
  * 각 퀘스트의 "id"는 [quests] 안에서의 위치이고, 응답은 이 id 숫자의 배열이어야 한다.
  */
-fun buildRankingPrompt(quests: List<Quest>, weather: String): String {
+fun buildRankingPrompt(quests: List<Quest>): String {
     val questsJson = JSONArray().also { array ->
         quests.forEachIndexed { i, q ->
             array.put(JSONObject().apply {
                 put("id", i)
                 put("index", q.index)
-                // 위치에서 나온 장소 이름은 보내지 않는다: 자리표시자는 "근처 공원" 같은 일반 이름으로
-                put("name", withFallbackNames(q.questName))
+                // 자리표시자는 "근처 공원" 같은 일반 이름으로 바꿔 보낸다
+                put("name", withGenericNames(q.questName))
                 put("difficulty", q.difficulty)
             })
         }
     }.toString()
 
     return """
-        아래 환경 데이터와 퀘스트 목록을 보고, 오늘 활동에 가장 적합한 퀘스트 ${SELECTION_SIZE}개를 골라줘.
-
-        오늘 날씨: $weather
+        아래 퀘스트 목록을 보고, 오늘 활동에 가장 적합한 퀘스트 ${SELECTION_SIZE}개를 골라줘.
 
         퀘스트 목록(JSON):
         $questsJson

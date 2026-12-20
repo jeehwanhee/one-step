@@ -11,14 +11,11 @@ import com.jeepark.onestep.data.local.SharedPrefsSettingsRepository
 import com.jeepark.onestep.data.local.SharedPrefsVersionStore
 import com.jeepark.onestep.data.remote.FirestoreCollectionSource
 import com.jeepark.onestep.data.remote.GeminiClient
-import com.jeepark.onestep.data.remote.NetworkClient
 import com.jeepark.onestep.data.repository.AccountService
 import com.jeepark.onestep.data.repository.ActiveQuestStore
 import com.jeepark.onestep.data.repository.AuthRepository
 import com.jeepark.onestep.data.repository.FirebaseAuthRepository
 import com.jeepark.onestep.data.repository.GeminiQuestRanker
-import com.jeepark.onestep.data.repository.KmaWeatherProvider
-import com.jeepark.onestep.data.repository.PlaceRepositoryImpl
 import com.jeepark.onestep.data.repository.QuestRepository
 import com.jeepark.onestep.data.repository.QuestRepositoryImpl
 import com.jeepark.onestep.data.repository.SettingsRepository
@@ -26,10 +23,7 @@ import com.jeepark.onestep.data.repository.UserRepository
 import com.jeepark.onestep.data.repository.UserRepositoryImpl
 import com.jeepark.onestep.data.repository.VersionedCache
 import com.jeepark.onestep.domain.model.FirestorePaths
-import com.jeepark.onestep.domain.model.Place
 import com.jeepark.onestep.domain.model.Quest
-import com.jeepark.onestep.platform.location.FusedLocationProvider
-import com.jeepark.onestep.platform.location.LocationProvider
 import com.jeepark.onestep.platform.notification.NotificationScheduler
 import com.jeepark.onestep.platform.notification.WorkManagerNotificationScheduler
 
@@ -47,7 +41,6 @@ class AppContainer(
     createActiveQuestStore: () -> ActiveQuestStore,
     createSettingsRepository: () -> SettingsRepository,
     createNotificationScheduler: () -> NotificationScheduler,
-    createLocationProvider: () -> LocationProvider,
 ) {
     val authRepository: AuthRepository by lazy(createAuthRepository)
     val userRepository: UserRepository by lazy(createUserRepository)
@@ -55,7 +48,6 @@ class AppContainer(
     val activeQuestStore: ActiveQuestStore by lazy(createActiveQuestStore)
     val settingsRepository: SettingsRepository by lazy(createSettingsRepository)
     val notificationScheduler: NotificationScheduler by lazy(createNotificationScheduler)
-    val locationProvider: LocationProvider by lazy(createLocationProvider)
 
     /** 로그아웃·계정 삭제. 위의 저장소들을 조합한다. */
     val accountService: AccountService by lazy {
@@ -67,7 +59,6 @@ class AppContainer(
         fun create(app: Application): AppContainer {
             // 여러 곳이 함께 쓰는 것은 같은 인스턴스를 공유한다
             val auth by lazy { FirebaseAuthRepository(app) }
-            val location by lazy { FusedLocationProvider(app) }
             val db by lazy { Firebase.firestore }
             val cachePrefs by lazy {
                 app.getSharedPreferences(SharedPrefsVersionStore.FILE_NAME, Context.MODE_PRIVATE)
@@ -88,20 +79,12 @@ class AppContainer(
                         questsCache = versionedCache(FirestorePaths.QUESTS, FirestorePaths.QUESTS_META_DOC) {
                             it.toObject(Quest::class.java)
                         },
-                        places = PlaceRepositoryImpl(
-                            versionedCache(FirestorePaths.PLACES, FirestorePaths.PLACES_META_DOC) {
-                                it.toObject(Place::class.java)
-                            }
-                        ),
-                        location = location,
-                        weather = KmaWeatherProvider(location, NetworkClient.kmaService, BuildConfig.KMA_API_KEY),
                         ranker = GeminiQuestRanker(GeminiClient.service, BuildConfig.GEMINI_API_KEY),
                     )
                 },
                 createActiveQuestStore = { SharedPrefsActiveQuestStore(app) },
                 createSettingsRepository = { SharedPrefsSettingsRepository.create(app) },
                 createNotificationScheduler = { WorkManagerNotificationScheduler(app) },
-                createLocationProvider = { location },
             )
         }
     }

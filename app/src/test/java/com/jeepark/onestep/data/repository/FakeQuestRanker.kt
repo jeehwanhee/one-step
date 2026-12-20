@@ -14,15 +14,12 @@ class FakeQuestRanker : QuestRanker {
 
     var receivedQuests: List<Quest>? = null
         private set
-    var receivedWeather: String? = null
-        private set
     var callCount = 0
         private set
 
-    override suspend fun select(quests: List<Quest>, weather: String): List<Quest> {
+    override suspend fun select(quests: List<Quest>): List<Quest> {
         callCount++
         receivedQuests = quests
-        receivedWeather = weather
         error?.let { throw it }
         return result?.invoke(quests) ?: quests.take(SELECTION_SIZE)
     }

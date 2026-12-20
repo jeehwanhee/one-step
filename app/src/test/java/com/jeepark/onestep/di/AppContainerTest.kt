@@ -6,7 +6,6 @@ import com.jeepark.onestep.data.repository.FakeQuestRepository
 import com.jeepark.onestep.data.repository.FakeSettingsRepository
 import com.jeepark.onestep.data.repository.FakeUserRepository
 import com.jeepark.onestep.domain.model.User
-import com.jeepark.onestep.platform.location.FakeLocationProvider
 import com.jeepark.onestep.platform.notification.FakeNotificationScheduler
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
@@ -28,7 +27,6 @@ class AppContainerTest {
         val store = Counted { FakeActiveQuestStore() }
         val settings = Counted { FakeSettingsRepository(lastAccessMillis = 1_000L) }
         val scheduler = Counted { FakeNotificationScheduler() }
-        val location = Counted { FakeLocationProvider() }
 
         val container = AppContainer(
             createAuthRepository = auth.provider(),
@@ -37,11 +35,10 @@ class AppContainerTest {
             createActiveQuestStore = store.provider(),
             createSettingsRepository = settings.provider(),
             createNotificationScheduler = scheduler.provider(),
-            createLocationProvider = location.provider(),
         )
 
         val counts
-            get() = listOf(auth.count, users.count, quests.count, store.count, settings.count, scheduler.count, location.count)
+            get() = listOf(auth.count, users.count, quests.count, store.count, settings.count, scheduler.count)
     }
 
     @Test

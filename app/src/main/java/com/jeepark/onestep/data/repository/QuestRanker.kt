@@ -13,8 +13,8 @@ import kotlin.random.Random
 
 /** 후보 퀘스트 중 오늘 할 만한 것을 골라 주는 서비스. 테스트에서는 FakeQuestRanker로 교체할 수 있다. */
 interface QuestRanker {
-    /** [quests] 중에서 [weather]에 맞는 퀘스트를 골라 돌려준다. 서비스에 닿지 못하면 예외를 던진다. */
-    suspend fun select(quests: List<Quest>, weather: String): List<Quest>
+    /** [quests] 중에서 오늘 할 만한 퀘스트를 골라 돌려준다. 서비스에 닿지 못하면 예외를 던진다. */
+    suspend fun select(quests: List<Quest>): List<Quest>
 }
 
 /** Gemini 구현. 응답을 읽을 수 없으면 무작위 선택으로 대신하고, 네트워크 오류는 호출한 쪽이 처리하도록 던진다. */
@@ -24,8 +24,8 @@ class GeminiQuestRanker(
     private val random: Random = Random.Default,
 ) : QuestRanker {
 
-    override suspend fun select(quests: List<Quest>, weather: String): List<Quest> {
-        val prompt = buildRankingPrompt(quests, weather)
+    override suspend fun select(quests: List<Quest>): List<Quest> {
+        val prompt = buildRankingPrompt(quests)
         val response = try {
             service.generateContent(
                 apiKey = apiKey,

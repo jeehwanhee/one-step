@@ -14,7 +14,7 @@ interface SettingsRepository {
     /** 마지막으로 보낸 안부 알림 단계(경과 일수 기준). 아직 안 보냈으면 0. */
     val lastCheckInMark: Int
 
-    /** 위치·알림 권한 요청을 이미 한 번 했는지. */
+    /** 알림 권한 요청을 이미 한 번 했는지. */
     val permissionsRequested: Boolean
 
     fun setNotificationsEnabled(enabled: Boolean)

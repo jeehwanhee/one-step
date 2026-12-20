@@ -11,8 +11,8 @@ import kotlinx.coroutines.tasks.await
 /** Firestore 컬렉션 하나와 그 버전 문서(`meta/{metaDocId}`의 `version` 필드, [FirestorePaths])를 읽는 구현. */
 class FirestoreCollectionSource<T>(
     private val db: FirebaseFirestore,
-    private val collection: String,     // 예: "quests", "places"
-    private val metaDocId: String,      // 예: "quests_meta", "places_meta"
+    private val collection: String,     // 예: "quests"
+    private val metaDocId: String,      // 예: "quests_meta"
     private val parser: (DocumentSnapshot) -> T?,
 ) : CollectionSource<T> {
 

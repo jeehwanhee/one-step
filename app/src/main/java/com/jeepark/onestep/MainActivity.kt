@@ -40,7 +40,6 @@ import com.jeepark.onestep.ui.screens.signup.SignupScreen
 import com.jeepark.onestep.ui.screens.start.InitScreen
 import com.jeepark.onestep.ui.screens.survey.InitQuestionScreen
 import com.jeepark.onestep.ui.theme.OneStepTheme
-import com.jeepark.onestep.platform.location.LOCATION_PERMISSION
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -83,24 +82,14 @@ fun MyNavGraph() {
         ActivityResultContracts.RequestPermission()
     ) { granted -> permissionPolicy.scheduleIfAllowed(granted) }
 
-    val locationProvider = context.appContainer.locationProvider
-    val locationPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) locationProvider.refresh()
-    }
-
     LaunchedEffect(Unit) {
         // 권한 요청 1회만 (회전·재구성 시 다이얼로그 반복 방지)
         if (permissionPolicy.shouldRequestPermissions()) {
-            locationPermissionLauncher.launch(LOCATION_PERMISSION)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
         } else {
-            // 이미 한 번 요청한 경우 권한 상태에 맞춰 위치 갱신·알림 스케줄
-            locationProvider.refresh()
-
+            // 이미 한 번 요청한 경우 권한 상태에 맞춰 알림 스케줄
             val notifGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 androidx.core.content.ContextCompat.checkSelfPermission(
                     context, Manifest.permission.POST_NOTIFICATIONS

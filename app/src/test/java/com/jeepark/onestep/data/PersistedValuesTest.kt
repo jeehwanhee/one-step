@@ -38,7 +38,7 @@ class PersistedValuesTest {
 
         // Firestore 컬렉션·필드 이름
         assertEquals(
-            listOf("users", "quests", "places", "meta", "quests_meta", "places_meta", "version").sorted(),
+            listOf("users", "quests", "meta", "quests_meta", "version").sorted(),
             constantsOf(FirestorePaths::class.java),
         )
         assertEquals(
@@ -69,11 +69,10 @@ class PersistedValuesTest {
             ),
         )
         assertEquals(
-            listOf("versioned_cache", "quests_version", "places_version"),
+            listOf("versioned_cache", "quests_version"),
             listOf(
                 SharedPrefsVersionStore.FILE_NAME,
                 SharedPrefsVersionStore.keyFor("quests"),
-                SharedPrefsVersionStore.keyFor("places"),
             ),
         )
         assertEquals(

@@ -26,7 +26,7 @@ class QuestRankingTest {
     fun `프롬프트의 퀘스트 목록은 위치를 id로 하는 올바른 JSON이다`() {
         val list = quests(3)
 
-        val array = questsInPrompt(buildRankingPrompt(list, "정보 없음"))
+        val array = questsInPrompt(buildRankingPrompt(list))
 
         assertEquals(3, array.length())
         list.forEachIndexed { i, quest ->
@@ -39,10 +39,10 @@ class QuestRankingTest {
     }
 
     @Test
-    fun `프롬프트에는 자리표시자 대신 위치와 무관한 일반 이름이 들어간다`() {
+    fun `프롬프트에는 자리표시자 대신 일반 이름이 들어간다`() {
         val list = listOf(Quest(index = 1, questName = "{공원}에서 산책하기", difficulty = 2))
 
-        val prompt = buildRankingPrompt(list, "정보 없음")
+        val prompt = buildRankingPrompt(list)
 
         assertEquals("근처 공원에서 산책하기", questsInPrompt(prompt).getJSONObject(0).getString("name"))
         assertFalse(prompt.contains("{공원}"))

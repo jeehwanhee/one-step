@@ -10,12 +10,10 @@ import com.jeepark.onestep.domain.rules.INIT_QUESTIONS
 object FirestorePaths {
     const val USERS = "users"
     const val QUESTS = "quests"
-    const val PLACES = "places"
 
     /** 컬렉션별 데이터 버전을 담은 문서들이 있는 컬렉션. 문서의 [META_VERSION_FIELD] 값으로 캐시를 새로 받을지 판단한다. */
     const val META = "meta"
     const val QUESTS_META_DOC = "quests_meta"
-    const val PLACES_META_DOC = "places_meta"
     const val META_VERSION_FIELD = "version"
 }
 

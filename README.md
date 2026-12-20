@@ -8,7 +8,7 @@
 
 - 기존 복지 서비스는 결국 기관 방문, 대면 상담으로 귀결 
 ---
-- '한걸음'은 자체 학습시킨 AI 모델로 사용자의 고립도를 측정하고, 기분·날씨·주변 장소 등 실시간 데이터를 반영해 그날 수행 가능한 난이도의 퀘스트를 사람과의 접촉 없이 앱 안에서 제시
+- '한걸음'은 자체 학습시킨 AI 모델로 사용자의 고립도를 측정하고, 기분과 최근 활동을 반영해 그날 수행 가능한 난이도의 퀘스트를 사람과의 접촉 없이 앱 안에서 제시
 
 - 퀘스트를 완료하며 경험치를 쌓고 티어를 올려 픽셀 동물을 모으는 게임형 구조
 
@@ -17,8 +17,7 @@
 ## 주요 기능
 
 - **초기 고립도 측정** — 서울시 고립은둔청년 실태조사 기반 AI 모델(`Model_A`)이 설문 8문항으로 고립도(0~100)를 산출, 퀘스트 10개 완료마다 자동 재측정(설정에서 수동 재측정 가능)
-- **맞춤 퀘스트 추천** — 기분·이전 성공/포기 이력·티어를 반영한 AI 모델(`Model_B`)이 난이도(1.0~5.0)를 산정하고, 날씨·위치를 고려해 Gemini가 오늘의 퀘스트 8개를 선별
-- **위치 기반 퀘스트 치환** — "{공원}에서 산책하기" 같은 템플릿 퀘스트를 GPS 기준 반경 내 실제 공원·도서관 이름으로 치환해 장소 선택의 부담 제거
+- **맞춤 퀘스트 추천** — 기분·이전 성공/포기 이력·티어를 반영한 AI 모델(`Model_B`)이 난이도(1.0~5.0)를 산정하고, Gemini가 오늘의 퀘스트 8개를 선별
 - **단계적 보상** — 경험치 → 티어 상승 → 픽셀 동물(병아리~돌고래) 획득, 도감/메인화면 반영 및 동물과의 상호작용
 - **회고 / 통계** — 퀘스트 완료 시 검증질문 답변으로 회고 기록, 고립도 변화 추이 시각화
 - **알림** — 미접속 2·5·10·20·30일차에만 보내는 안부 알림 (독촉 없음, 설정에서 끄기 가능)
@@ -44,7 +43,7 @@
 
 | 폴더 | 역할 | 스택 |
 |---|---|---|
-| [`app/`](./app) | Android 클라이언트 — 화면, 퀘스트/장소/AI 모델 로직 | Kotlin, Jetpack Compose |
+| [`app/`](./app) | Android 클라이언트 — 화면, 퀘스트/AI 모델 로직 | Kotlin, Jetpack Compose |
 | [`scripts/`](./scripts) | Firestore 데이터 업로드, AI 모델(Model_A) 재학습 | Python |
 
 ### 앱 코드 구조
@@ -52,14 +51,14 @@
 | 패키지 | 역할 |
 |---|---|
 | `di/` | `AppContainer` — 저장소와 서비스를 한 곳에서 만들어 ViewModel에 넘김(수동 DI) |
-| `domain/model` | `User`·`Quest`·`Place` 등 모델과 `Gender`·`Mood`·`GiveUpReason`. Firestore 필드 이름은 `FirestoreSchema.kt`에 있고 바꾸면 기존 사용자 데이터가 읽히지 않음 |
+| `domain/model` | `User`·`Quest` 등 모델과 `Gender`·`Mood`·`GiveUpReason`. Firestore 필드 이름은 `FirestoreSchema.kt`에 있고 바꾸면 기존 사용자 데이터가 읽히지 않음 |
 | `domain/rules` | 티어, 재설문 시점, 일일 한도, 활동 통계, 가입 입력 검증 같은 순수 규칙 |
-| `domain/service` | 고립도 산출, 난이도, 퀘스트 선별·순위, 장소 찾기·치환 |
+| `domain/service` | 고립도 산출, 난이도, 퀘스트 선별·순위, 자리표시자 치환 |
 | `domain/ml` | XGBoost를 Java로 변환한 `Model_A`(고립도)·`Model_B`(난이도) |
-| `data/repository` | 저장소 인터페이스와 구현(Firestore, Firebase Auth, Gemini, 기상청) |
-| `data/remote` | 네트워크 클라이언트, API 응답 모델, 기상청 격자·발표 시각 계산, Firestore 컬렉션 소스 |
+| `data/repository` | 저장소 인터페이스와 구현(Firestore, Firebase Auth, Gemini) |
+| `data/remote` | 네트워크 클라이언트, API 응답 모델, Firestore 컬렉션 소스 |
 | `data/local` | 이 기기에 저장하는 값(SharedPreferences) |
-| `platform/` | 위치, 알림(WorkManager), 권한 요청 — Android 프레임워크와 맞닿는 부분 |
+| `platform/` | 알림(WorkManager), 권한 요청 — Android 프레임워크와 맞닿는 부분 |
 | `ui/screens/<기능>` | 화면과 그 ViewModel (`start`·`auth`·`signup`·`survey`·`main`·`collection`·`footprints`·`settings`) |
 | `ui/animal`, `ui/park` | 동물 목록·스프라이트, 공원 장면 |
 | `ui/components`, `ui/theme` | 공용 컴포넌트, 테마 |
@@ -71,7 +70,7 @@
 **Client** : Kotlin, Jetpack Compose  
 **Infra** : Firebase Auth, Firebase Firestore  
 **AI/ML** : XGBoost(Model_A·B 학습) → m2cgen으로 Java 코드 변환, Gemini API(퀘스트 선별·문장 생성)  
-**외부 데이터** : 서울 열린데이터광장, 기상청 단기예보  
+**외부 데이터** : 서울 열린데이터광장  
 **Data 준비** : Python(firebase-admin, pandas, xgboost, m2cgen)
 
 ---
@@ -83,18 +82,15 @@
    - 이전 성공 ≤3회면 고립도를 반영해 난이도 하향, ≥9회+기분≥4면 상향, 그 외엔 소폭 조정
    - 티어별 최대 난이도 상한 적용(Tier0 1.5 ~ Tier6·7 5.0), 기분 ≤2면 난이도 추가 상승 차단
 3. 산정된 난이도 기준으로 Firestore 퀘스트 중 후보 20개 무작위 추출
-4. 사용자 위치를 격자좌표로 변환해 기상청 API로 날씨(기온·강수형태) 조회
-5. 후보 퀘스트 20개 + 날씨 데이터를 Gemini에 전달 → 오늘 상황에 맞는 8개를 퀘스트 ID 배열로 응답 (실패 시 20개 중 랜덤 8개로 대체)
-6. 응답받은 퀘스트에 `{장소}` 템플릿이 있으면 GPS 반경 내 실제 공원·도서관 이름으로 치환
-7. 완료 시 경험치 적립 → 티어 상승 → 픽셀 동물 획득, 검증질문 답변은 회고 기록으로 저장
+4. 후보 퀘스트 20개를 Gemini에 전달 → 오늘 할 만한 8개를 퀘스트 ID 배열로 응답 (실패 시 20개 중 랜덤 8개로 대체)
+5. 응답받은 퀘스트에 `{공원}` 같은 자리표시자가 있으면 "근처 공원" 같은 일반 이름으로 치환
+6. 완료 시 경험치 적립 → 티어 상승 → 픽셀 동물 획득, 검증질문 답변은 회고 기록으로 저장
 
 ---
 
 ## 활용 데이터
 
 - **서울시 고립은둔 청년 실태조사 결과** — 통계 기반 가상 케이스 3,000건을 생성해 `Model_A` 학습 데이터로 사용 ([data.seoul.go.kr/OA-22347](https://data.seoul.go.kr/dataList/OA-22347/F/1/datasetView.do))
-- **서울시 주요 공원현황 / 공공도서관 현황정보** — 위치 기반 퀘스트 치환용 장소 데이터
-- **기상청 단기예보** — 서울 외 지역까지 커버하기 위해 추가한 전국 격자 기반 날씨 API
 
 ---
 
