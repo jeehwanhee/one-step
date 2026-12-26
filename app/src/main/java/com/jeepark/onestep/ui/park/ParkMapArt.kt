@@ -6,24 +6,44 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 // 넓은 공원의 그림. 작은 픽셀 판에 한 번 그려 두고 화면에서는 크게 늘려 쓴다(매 프레임 다시 그리지 않는다).
-// 좌표는 모두 지도 단위(dp)이고 물건 위치는 Figma "1단계 넓은 공원" 시안과 같다.
+// 좌표는 모두 지도 단위(dp)이고 물건 위치는 Figma "1단계 넓은 공원" 시안과 같다. 색은 낮 기준으로 적고,
+// 저녁과 밤에는 [ParkTime.colors]가 바꿔 준다("공원 낮·저녁·밤" 시안).
 
 /** 그림 한 칸이 지도에서 차지하는 크기(dp). */
 internal const val ART_CELL = 2
 
-/** 지도 단위 [mapWidth] × [mapHeight] 크기의 픽셀 판. 색은 ARGB이고 0은 투명이다. */
-internal class PixelGrid(mapWidth: Int, mapHeight: Int) {
+/**
+ * 지도 단위 [mapWidth] × [mapHeight] 크기의 픽셀 판. 색은 ARGB이고 0은 투명이다.
+ * @param colors 그릴 때 바꿔 칠할 색. 없는 색은 그대로 칠한다.
+ */
+internal class PixelGrid(mapWidth: Int, mapHeight: Int, private val colors: Map<Int, Int> = emptyMap()) {
     val columns: Int = mapWidth / ART_CELL
     val rows: Int = mapHeight / ART_CELL
     val pixels = IntArray(columns * rows)
 
     fun rect(x: Int, y: Int, width: Int, height: Int, rgb: Int) {
-        val color = OPAQUE or rgb
+        val color = OPAQUE or (colors[rgb] ?: rgb)
         val fromColumn = (x / ART_CELL).coerceIn(0, columns)
         val toColumn = ((x + width) / ART_CELL).coerceIn(0, columns)
         for (row in max(0, y / ART_CELL) until ((y + height) / ART_CELL).coerceAtMost(rows)) {
             pixels.fill(color, row * columns + fromColumn, row * columns + toColumn)
         }
+    }
+
+    /** 이미 칠한 색 위에 [alpha]만큼만 비치게 칠한다. */
+    fun blendRect(x: Int, y: Int, width: Int, height: Int, rgb: Int, alpha: Float) {
+        for (row in y / ART_CELL until (y + height) / ART_CELL) {
+            for (column in x / ART_CELL until (x + width) / ART_CELL) {
+                val index = row * columns + column
+                pixels[index] = OPAQUE or mix(pixels[index], rgb, alpha)
+            }
+        }
+    }
+
+    private fun mix(under: Int, over: Int, alpha: Float): Int = listOf(16, 8, 0).fold(0) { mixed, shift ->
+        val from = under shr shift and 0xFF
+        val to = over shr shift and 0xFF
+        mixed or ((from + (to - from) * alpha).roundToInt() shl shift)
     }
 
     /** 계단처럼 각진 타원. */
@@ -41,28 +61,31 @@ internal class PixelGrid(mapWidth: Int, mapHeight: Int) {
     }
 }
 
-internal fun paintParkGround(): PixelGrid =
-    PixelGrid(ParkMap.WIDTH.toInt(), ParkMap.HEIGHT.toInt()).apply {
-        rect(0, 0, 1200, 2000, 0x6EB04A)
-        paintSkyAndHills()
+internal fun paintParkGround(time: ParkTime): PixelGrid =
+    PixelGrid(ParkMap.WIDTH.toInt(), ParkMap.HEIGHT.toInt(), time.colors).apply {
+        rect(0, 0, 1200, 2200, 0x6EB04A)
+        paintSkyAndHills(time)
         paintGrass()
         paintPaths()
         paintPond()
         paintSea()
+        paintReflection(time)
         paintMat()
         ROCKS.forEach { (x, y) -> paintRock(x, y) }
         FENCES.forEach { (x, y) -> paintFence(x, y) }
         FLOWERS.forEach { (x, y) -> paintFlower(x, y) }
     }
 
-internal fun paintTree(): PixelGrid = PixelGrid(ParkMap.TREE_WIDTH.toInt(), ParkMap.TREE_HEIGHT.toInt()).apply {
+internal fun paintTree(time: ParkTime): PixelGrid =
+    PixelGrid(ParkMap.TREE_WIDTH.toInt(), ParkMap.TREE_HEIGHT.toInt(), time.colors).apply {
     rect(48, 88, 16, 48, 0x7A5230)
     blob(56, 56, 56, 48, 0x3A6E22)
     blob(48, 48, 40, 32, 0x468028)
     blob(40, 40, 20, 16, 0x5C9A3A)
 }
 
-internal fun paintBench(): PixelGrid = PixelGrid(ParkMap.BENCH_WIDTH.toInt(), ParkMap.BENCH_HEIGHT.toInt()).apply {
+internal fun paintBench(time: ParkTime): PixelGrid =
+    PixelGrid(ParkMap.BENCH_WIDTH.toInt(), ParkMap.BENCH_HEIGHT.toInt(), time.colors).apply {
     rect(12, 32, 8, 24, 0x6B4A2A)
     rect(92, 32, 8, 24, 0x6B4A2A)
     rect(0, 0, 112, 10, 0xB9834A)
@@ -70,28 +93,60 @@ internal fun paintBench(): PixelGrid = PixelGrid(ParkMap.BENCH_WIDTH.toInt(), Pa
     rect(0, 28, 112, 10, 0x9A6A38)
 }
 
-private fun PixelGrid.paintSkyAndHills() {
-    rect(0, 0, 1200, 216, 0xB0CCE8)
+private fun PixelGrid.paintSkyAndHills(time: ParkTime) {
+    rect(0, 0, 1200, 416, 0xB0CCE8)
+    when (time) {
+        ParkTime.DAY -> Unit
+        ParkTime.EVENING -> paintSunset()
+        ParkTime.NIGHT -> paintNightSky()
+    }
     listOf(
-        intArrayOf(180, 64, 72, 16), intArrayOf(204, 48, 40, 24), intArrayOf(640, 96, 88, 16),
-        intArrayOf(608, 80, 40, 24), intArrayOf(1010, 56, 64, 16), intArrayOf(1034, 40, 32, 16),
+        intArrayOf(180, 104, 72, 16), intArrayOf(204, 88, 40, 24), intArrayOf(640, 224, 88, 16),
+        intArrayOf(608, 208, 40, 24), intArrayOf(1010, 152, 64, 16), intArrayOf(1034, 136, 32, 16),
     ).forEach { (x, y, rx, ry) -> blob(x, y, rx, ry, 0xEAF3FB) }
-    blob(200, 232, 280, 72, 0x8CBF6E)
-    blob(700, 240, 320, 88, 0x8CBF6E)
-    blob(1120, 232, 240, 96, 0x8CBF6E)
-    rect(0, 216, 1200, 130, 0x6EB04A)
+    blob(200, 432, 280, 72, 0x8CBF6E)
+    blob(700, 440, 320, 88, 0x8CBF6E)
+    blob(1120, 432, 240, 96, 0x8CBF6E)
+    rect(0, 416, 1200, 130, 0x6EB04A)
+}
+
+private fun PixelGrid.paintSunset() {
+    rect(0, 0, 1200, 184, 0xCF939D)
+    rect(0, 184, 1200, 128, 0xEAA78A)
+    rect(0, 312, 1200, 104, 0xFAC793)
+    blob(SUN_X, 368, 48, 48, 0xFFF3C0)
+}
+
+private fun PixelGrid.paintNightSky() {
+    rect(0, 264, 1200, 152, 0x222E62)
+    STARS.forEach { (x, y) -> rect(x, y, 4, 4, 0xB3BDE6) }
+    blob(MOON_X, 144, 40, 40, 0xFFF3C9)
+    rect(848, 128, 16, 8, MOON_MARK)
+    rect(848, 136, 8, 8, MOON_MARK)
+    rect(872, 152, 16, 16, MOON_MARK)
+    rect(856, 160, 8, 8, MOON_MARK)
+}
+
+/** 해나 달 바로 아래 바다에 비친 옅은 빛. */
+private fun PixelGrid.paintReflection(time: ParkTime) {
+    val (centerX, color, alpha) = when (time) {
+        ParkTime.DAY -> return
+        ParkTime.EVENING -> Triple(SUN_X, 0xFFE9C0, 0.45f)
+        ParkTime.NIGHT -> Triple(MOON_X, 0xDFE6FF, 0.35f)
+    }
+    REFLECTION.forEach { (x, y, width) -> blendRect(centerX + x, y, width, 8, color, alpha) }
 }
 
 private fun PixelGrid.paintGrass() {
-    blob(1000, 560, 264, 296, 0x5FA641)
-    blob(200, 440, 232, 104, 0x5FA641)
-    blob(560, 1160, 280, 136, 0x5FA641)
-    blob(620, 440, 136, 56, 0x5FA641)
-    blob(1040, 560, 176, 216, 0x56A038)
-    blob(240, 1240, 200, 96, 0x56A038)
+    blob(1000, 760, 264, 296, 0x5FA641)
+    blob(200, 640, 232, 104, 0x5FA641)
+    blob(560, 1360, 280, 136, 0x5FA641)
+    blob(620, 640, 136, 56, 0x5FA641)
+    blob(1040, 760, 176, 216, 0x56A038)
+    blob(240, 1440, 200, 96, 0x56A038)
     repeat(70) { i ->
         val x = (i * 397) % 1160 / 8 * 8 + 16
-        val y = (i * 613) % 1080 / 8 * 8 + 290
+        val y = (i * 613) % 1080 / 8 * 8 + 490
         rect(x, y, 4, 10, 0x468028)
         rect(x + 8, y + 4, 4, 6, 0x468028)
     }
@@ -101,8 +156,8 @@ private fun PixelGrid.paintPaths() {
     val points = buildList {
         for (i in 0..50) {
             val t = i / 50f
-            add((600 + 30 * sin(t * 3)) to (940 + 500 * t))
-            add(290f to (1320 + 120 * t))
+            add((600 + 30 * sin(t * 3)) to (1140 + 500 * t))
+            add(290f to (1520 + 120 * t))
         }
         PATH_CURVES.forEach { c ->
             for (i in 0..50) {
@@ -124,42 +179,42 @@ private fun PixelGrid.paintPond() {
     blob(cx, cy, 184, 112, 0xCDB07A)
     blob(cx, cy, 168, 96, 0x6FB3DC)
     blob(cx - 8, cy - 8, 136, 64, 0x86C4E8)
-    rect(120, 848, 48, 6, 0xC4E4F5)
-    rect(240, 888, 64, 6, 0xC4E4F5)
-    rect(176, 920, 40, 6, 0xC4E4F5)
-    blob(312, 840, 24, 16, 0x4E9440)
-    blob(128, 912, 24, 16, 0x4E9440)
+    rect(120, 1048, 48, 6, 0xC4E4F5)
+    rect(240, 1088, 64, 6, 0xC4E4F5)
+    rect(176, 1120, 40, 6, 0xC4E4F5)
+    blob(312, 1040, 24, 16, 0x4E9440)
+    blob(128, 1112, 24, 16, 0x4E9440)
 }
 
 private fun PixelGrid.paintSea() {
-    shore(1392, 12f, 0.4f, 0xCDB07A)
-    shore(1400, 12f, 0.4f, 0xEAD6A6)
-    repeat(12) { i -> rect(40 + (i * 277) % 1120, 1424 + (i * 13) % 32, 8, 6, 0xF7B7C5) }
-    shore(1480, 14f, 1.6f, 0xF4FBFF)
-    shore(1492, 14f, 1.6f, 0x9BD3EE)
-    shore(1600, 18f, 2.7f, 0x7FC0E6)
-    shore(1760, 20f, 0.9f, 0x68AEDA)
+    shore(1592, 12f, 0.4f, 0xCDB07A)
+    shore(1600, 12f, 0.4f, 0xEAD6A6)
+    repeat(12) { i -> rect(40 + (i * 277) % 1120, 1624 + (i * 13) % 32, 8, 6, 0xF7B7C5) }
+    shore(1680, 14f, 1.6f, 0xF4FBFF)
+    shore(1692, 14f, 1.6f, 0x9BD3EE)
+    shore(1800, 18f, 2.7f, 0x7FC0E6)
+    shore(1960, 20f, 0.9f, 0x68AEDA)
     repeat(34) { i ->
-        rect((i * 331) % 1110 / 8 * 8, 1530 + (i * 197) % 440 / 8 * 8, 32 + (i % 3) * 16, 6, 0xC4E4F5)
+        rect((i * 331) % 1110 / 8 * 8, 1730 + (i * 197) % 440 / 8 * 8, 32 + (i % 3) * 16, 6, 0xC4E4F5)
     }
-    blob(1060, 1620, 72, 32, 0x8E9488)
-    blob(1090, 1600, 40, 24, 0x8E9488)
-    blob(1052, 1608, 48, 16, 0xAEB4A6)
-    blob(130, 1820, 64, 24, 0x8E9488)
-    blob(122, 1812, 40, 12, 0xAEB4A6)
+    blob(1060, 1820, 72, 32, 0x8E9488)
+    blob(1090, 1800, 40, 24, 0x8E9488)
+    blob(1052, 1808, 48, 16, 0xAEB4A6)
+    blob(130, 2020, 64, 24, 0x8E9488)
+    blob(122, 2012, 40, 12, 0xAEB4A6)
 }
 
 /** 물결 모양 경계 [top] 아래를 끝까지 채운다. */
 private fun PixelGrid.shore(top: Int, wave: Float, phase: Float, rgb: Int) {
     for (x in 0 until 1200 step 16) {
         val y = top + snap(wave * sin(x / 110f + phase) + wave * 0.5f * sin(x / 47f + phase * 2))
-        rect(x, y, 16, 2000 - y, rgb)
+        rect(x, y, 16, ParkMap.HEIGHT.toInt() - y, rgb)
     }
 }
 
 private fun PixelGrid.paintMat() {
-    rect(200, 1240, 160, 96, 0xE58A7B)
-    for (y in 1240..1304 step 32) rect(200, y, 160, 16, 0xF6E3D3)
+    rect(200, 1440, 160, 96, 0xE58A7B)
+    for (y in 1440..1504 step 32) rect(200, y, 160, 16, 0xF6E3D3)
 }
 
 private fun PixelGrid.paintRock(x: Int, y: Int) {
@@ -185,17 +240,31 @@ private fun PixelGrid.paintFlower(x: Int, y: Int) {
     rect(x + 38, y + 16, 4, 4, 0xE08A3C)
 }
 
+private const val SUN_X = 432
+private const val MOON_X = 864
+private const val MOON_MARK = 0xE6D6A2
+private val STARS = listOf(
+    56 to 56, 212 to 184, 316 to 72, 404 to 272, 472 to 128, 548 to 48, 744 to 96, 760 to 288, 944 to 56, 1000 to 248,
+    1124 to 64, 1148 to 216, 96 to 300, 300 to 236,
+)
+
+// 해·달의 가로 위치에서 떨어진 거리, 세로 위치, 너비
+private val REFLECTION = listOf(
+    Triple(-24, 1704, 48), Triple(-8, 1736, 40), Triple(-40, 1776, 64),
+    Triple(-16, 1824, 48), Triple(-32, 1880, 72), Triple(8, 1944, 40),
+)
+
 // 길: 시작점, 휘는 지점, 끝점
 private val PATH_CURVES: List<IntArray> = listOf(
-    intArrayOf(600, 264, 640, 520, 600, 760),
-    intArrayOf(600, 760, 520, 980, 380, 960),
-    intArrayOf(600, 760, 720, 700, 900, 720),
-    intArrayOf(600, 760, 600, 1020, 840, 1160),
-    intArrayOf(380, 960, 300, 1120, 290, 1230),
+    intArrayOf(600, 464, 640, 720, 600, 960),
+    intArrayOf(600, 960, 520, 1180, 380, 1160),
+    intArrayOf(600, 960, 720, 900, 900, 920),
+    intArrayOf(600, 960, 600, 1220, 840, 1360),
+    intArrayOf(380, 1160, 300, 1320, 290, 1430),
 )
-private val ROCKS = listOf(380 to 850, 30 to 990, 820 to 860, 1100 to 900)
-private val FENCES = listOf(380 to 480, 476 to 480, 690 to 480, 786 to 480)
+private val ROCKS = listOf(380 to 1050, 30 to 1190, 820 to 1060, 1100 to 1100)
+private val FENCES = listOf(380 to 680, 476 to 680, 690 to 680, 786 to 680)
 private val FLOWERS = listOf(
-    700 to 560, 748 to 584, 470 to 600, 440 to 700, 390 to 790, 720 to 1190, 780 to 1230, 850 to 1200, 910 to 1250,
-    970 to 1200, 1030 to 1240, 820 to 1300, 890 to 1320, 960 to 1290, 1030 to 1320, 1090 to 1270, 760 to 1310,
+    700 to 760, 748 to 784, 470 to 800, 440 to 900, 390 to 990, 720 to 1390, 780 to 1430, 850 to 1400, 910 to 1450,
+    970 to 1400, 1030 to 1440, 820 to 1500, 890 to 1520, 960 to 1490, 1030 to 1520, 1090 to 1470, 760 to 1510,
 )

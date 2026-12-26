@@ -3,7 +3,9 @@ package com.jeepark.onestep.ui.park
 import android.graphics.Bitmap
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
@@ -27,10 +29,11 @@ import kotlin.math.sin
 // 공원 그리기. 좌표계는 지도 단위(dp)를 화면 px로 늘린 상태이고, ParkView가 카메라만큼 옮긴 뒤 부른다.
 
 /** 공원을 그리는 데 쓰는 그림들. 한 번 만들어 계속 쓴다. */
-internal class ParkImages {
-    val ground: ImageBitmap = paintParkGround().toImage()
-    val tree: ImageBitmap = paintTree().toImage()
-    val bench: ImageBitmap = paintBench().toImage()
+internal class ParkImages(val time: ParkTime) {
+    val ground: ImageBitmap = paintParkGround(time).toImage()
+    val tree: ImageBitmap = paintTree(time).toImage()
+    val bench: ImageBitmap = paintBench(time).toImage()
+    val animalFilter: ColorFilter = ColorFilter.tint(time.animalTint, BlendMode.Modulate)
     private val sprites = mutableMapOf<String, ImageBitmap>()
 
     fun sprite(resident: ParkResident): ImageBitmap =
@@ -66,11 +69,23 @@ internal fun DrawScope.drawPark(images: ParkImages, park: ParkState, viewport: P
                 }
         layers.sortedBy { it.first }.forEach { (_, draw) -> draw() }
 
+        if (images.time == ParkTime.NIGHT) drawFireflies(scale, clock)
+
         if (held != null) {
             drawLandingSpot(ParkMap.nearestStandable(held.animal.zone, held.position), scale)
             drawResident(images, held, scale, clock)
         }
     }
+}
+
+/** 밤에 저마다 다른 때에 천천히 밝아졌다 어두워지는 반딧불이. */
+private fun DrawScope.drawFireflies(scale: Float, clock: Float) = FIREFLIES.forEachIndexed { i, spot ->
+    val glow = 0.6f + 0.4f * sin(clock * 1.5f + i * 2.1f)
+    fun block(x: Float, y: Float, width: Float, height: Float, color: Color) =
+        drawRect(color, Offset((spot.x + x) * scale, (spot.y + y) * scale), Size(width * scale, height * scale))
+    block(-4f, -8f, 12f, 20f, FIREFLY_GLOW.copy(alpha = 0.2f * glow))
+    block(-8f, -4f, 20f, 12f, FIREFLY_GLOW.copy(alpha = 0.2f * glow))
+    block(0f, 0f, 4f, 4f, FIREFLY.copy(alpha = glow))
 }
 
 private class StandingProp(val image: ImageBitmap, val topLeft: MapPoint, val width: Float, val height: Float) {
@@ -126,6 +141,7 @@ private fun DrawScope.drawResident(images: ParkImages, resident: ParkResident, s
                 image = sprite,
                 dstOffset = IntOffset((body.x - width / 2).roundToInt(), (body.y - resident.height * scale).roundToInt()),
                 dstSize = IntSize(width.roundToInt(), height.roundToInt()),
+                colorFilter = images.animalFilter,
                 filterQuality = FilterQuality.None,
             )
         }
@@ -202,6 +218,17 @@ private const val STRIDE = 22f
 // 쓰다듬거나 간식을 줬을 때 살짝 들썩이는 높이(dp)와 빠르기
 private const val BOUNCE_HEIGHT = 4f
 private const val BOUNCE_SPEED = 7f
+private val FIREFLY = Color(0xFFFBFFB0)
+private val FIREFLY_GLOW = Color(0xFFE6F07A)
+private val FIREFLIES = listOf(
+    MapPoint(70f, 970f), MapPoint(140f, 948f), MapPoint(300f, 960f), MapPoint(404f, 1000f),
+    MapPoint(424f, 1130f), MapPoint(350f, 1200f), MapPoint(220f, 1210f), MapPoint(90f, 1200f),
+    MapPoint(40f, 1100f), MapPoint(820f, 760f), MapPoint(880f, 900f), MapPoint(940f, 940f),
+    MapPoint(1010f, 890f), MapPoint(1160f, 930f), MapPoint(980f, 1030f), MapPoint(1090f, 1100f),
+    MapPoint(800f, 1380f), MapPoint(880f, 1470f), MapPoint(940f, 1430f), MapPoint(1010f, 1390f),
+    MapPoint(1060f, 1500f), MapPoint(1130f, 1440f), MapPoint(740f, 1470f), MapPoint(560f, 1380f),
+    MapPoint(380f, 1380f), MapPoint(180f, 1350f),
+)
 private val SHADOW = Color(0xFF1E3C14).copy(alpha = 0.28f)
 private val HEART = Color(0xFFE86A6A)
 private val COOKIE = Color(0xFFC98B4B)

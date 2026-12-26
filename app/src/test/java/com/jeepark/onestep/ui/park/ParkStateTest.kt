@@ -46,7 +46,7 @@ class ParkStateTest {
         val park = park(tier = 0)
         val finger = park.onScreen(AnimalIds.CHICK)
         park.lift(AnimalIds.CHICK, finger)
-        val target = MapPoint(600f, 760f)
+        val target = MapPoint(600f, 960f)
         park.dragTo(target - park.camera)
         park.tick(1 / 60f)
         park.drop()
@@ -59,7 +59,7 @@ class ParkStateTest {
     @Test
     fun `돌고래를 땅에 놓으면 바다로 돌아간다`() {
         val dolphin = AnimalRegistry.get(AnimalIds.DOLPHIN)!!
-        val onSand = ParkResident(dolphin, MapPoint(640f, 1300f), true, ResidentAction.Held)
+        val onSand = ParkResident(dolphin, MapPoint(640f, 1500f), true, ResidentAction.Held)
 
         var resident = onSand.release(Random(1))
         assertTrue(resident.action is ResidentAction.Returning)

@@ -31,7 +31,7 @@ internal data class MapProp(val topLeft: MapPoint, val scale: Float = 1f)
 
 internal object ParkMap {
     const val WIDTH = 1200f
-    const val HEIGHT = 2000f
+    const val HEIGHT = 2200f
 
     const val TREE_WIDTH = 112f
     const val TREE_HEIGHT = 136f
@@ -39,21 +39,21 @@ internal object ParkMap {
     const val BENCH_HEIGHT = 56f
 
     private const val EDGE = 50f
-    private const val LAND_TOP = 300f
-    private const val LAND_BOTTOM = 1450f
-    private const val SEA_TOP = 1560f
-    private const val SEA_BOTTOM = 1970f
+    private const val LAND_TOP = 500f
+    private const val LAND_BOTTOM = 1650f
+    private const val SEA_TOP = 1760f
+    private const val SEA_BOTTOM = 2170f
     private const val SKY_TOP = 130f
-    private const val SAND_TOP = 1392f
+    private const val SAND_TOP = 1592f
 
     val trees: List<MapProp> = listOf(
-        prop(900, 260), prop(1020, 300), prop(1100, 250, 1.1f), prop(840, 400), prop(960, 420),
-        prop(1080, 440), prop(1010, 540), prop(1110, 590), prop(900, 560), prop(1050, 740),
-        prop(70, 260), prop(250, 300, 0.9f), prop(400, 290), prop(30, 1080), prop(440, 1210),
+        prop(900, 460), prop(1020, 500), prop(1100, 450, 1.1f), prop(840, 600), prop(960, 620),
+        prop(1080, 640), prop(1010, 740), prop(1110, 790), prop(900, 760), prop(1050, 940),
+        prop(70, 460), prop(250, 500, 0.9f), prop(400, 490), prop(30, 1280), prop(440, 1410),
     )
-    val benches: List<MapProp> = listOf(prop(660, 820), prop(60, 1180))
+    val benches: List<MapProp> = listOf(prop(660, 1020), prop(60, 1380))
 
-    val pond = MapEllipse(MapPoint(216f, 880f), 168f, 96f)
+    val pond = MapEllipse(MapPoint(216f, 1080f), 168f, 96f)
 
     private val landObstacles: List<MapEllipse> =
         trees.map {
@@ -65,30 +65,30 @@ internal object ParkMap {
             MapEllipse(MapPoint(it.topLeft.x + BENCH_WIDTH / 2, it.topLeft.y + 42f), 72f, 26f)
         } + listOf(
             // 돌
-            MapEllipse(MapPoint(412f, 874f), 44f, 24f),
-            MapEllipse(MapPoint(62f, 1014f), 44f, 24f),
-            MapEllipse(MapPoint(852f, 884f), 44f, 24f),
-            MapEllipse(MapPoint(1132f, 924f), 44f, 24f),
+            MapEllipse(MapPoint(412f, 1074f), 44f, 24f),
+            MapEllipse(MapPoint(62f, 1214f), 44f, 24f),
+            MapEllipse(MapPoint(852f, 1084f), 44f, 24f),
+            MapEllipse(MapPoint(1132f, 1124f), 44f, 24f),
             // 울타리: 가운데 길은 비어 있다
-            MapEllipse(MapPoint(476f, 510f), 112f, 24f),
-            MapEllipse(MapPoint(786f, 510f), 112f, 24f),
+            MapEllipse(MapPoint(476f, 710f), 112f, 24f),
+            MapEllipse(MapPoint(786f, 710f), 112f, 24f),
         )
 
     private val seaObstacles: List<MapEllipse> = listOf(
-        MapEllipse(MapPoint(1060f, 1626f), 110f, 60f),
-        MapEllipse(MapPoint(130f, 1826f), 96f, 48f),
+        MapEllipse(MapPoint(1060f, 1826f), 110f, 60f),
+        MapEllipse(MapPoint(130f, 2026f), 96f, 48f),
     )
 
     /** 앱을 켰을 때 동물이 서 있는 자리. 등록된 모든 동물이 있어야 한다. */
     val HOME_SPOTS: Map<String, MapPoint> = mapOf(
-        AnimalIds.CHICK to MapPoint(675f, 708f),
-        AnimalIds.TURTLE to MapPoint(395f, 1078f),
-        AnimalIds.CAT to MapPoint(537f, 780f),
-        AnimalIds.DOG to MapPoint(560f, 620f),
-        AnimalIds.BLUEBIRD to MapPoint(600f, 420f),
-        AnimalIds.BEAR to MapPoint(840f, 640f),
-        AnimalIds.HORSE to MapPoint(300f, 600f),
-        AnimalIds.DOLPHIN to MapPoint(640f, 1680f),
+        AnimalIds.CHICK to MapPoint(675f, 908f),
+        AnimalIds.TURTLE to MapPoint(395f, 1278f),
+        AnimalIds.CAT to MapPoint(537f, 980f),
+        AnimalIds.DOG to MapPoint(560f, 820f),
+        AnimalIds.BLUEBIRD to MapPoint(600f, 620f),
+        AnimalIds.BEAR to MapPoint(840f, 840f),
+        AnimalIds.HORSE to MapPoint(300f, 800f),
+        AnimalIds.DOLPHIN to MapPoint(640f, 1880f),
     )
 
     /** [zone]에 사는 동물이 [point]에 서 있을 수 있는지. */
@@ -129,10 +129,10 @@ internal object ParkMap {
         point.y >= SEA_TOP - 90f -> "바다"
         point.y >= SAND_TOP -> "모래사장"
         pond.contains(point, margin = 60f) -> "연못가"
-        point.x >= 800f && point.y < 920f -> "숲"
-        point.x >= 660f && point.y >= 1120f -> "꽃밭"
-        point.x <= 440f && point.y >= 1180f -> "쉼터"
-        point.x in 380f..820f && point.y in 480f..1080f -> "공원 한가운데"
+        point.x >= 800f && point.y < 1120f -> "숲"
+        point.x >= 660f && point.y >= 1320f -> "꽃밭"
+        point.x <= 440f && point.y >= 1380f -> "쉼터"
+        point.x in 380f..820f && point.y in 680f..1280f -> "공원 한가운데"
         else -> "잔디밭"
     }
 

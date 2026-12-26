@@ -11,7 +11,7 @@ class ParkCameraTest {
     @Test
     fun `카메라는 지도 밖을 비추지 않는다`() {
         assertEquals(MapPoint(0f, 0f), clampCamera(MapPoint(-50f, -10f), viewport))
-        assertEquals(MapPoint(804f, 1395f), clampCamera(MapPoint(5000f, 5000f), viewport))
+        assertEquals(MapPoint(804f, 1595f), clampCamera(MapPoint(5000f, 5000f), viewport))
     }
 
     @Test

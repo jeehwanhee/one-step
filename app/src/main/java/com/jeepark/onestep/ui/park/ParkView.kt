@@ -35,16 +35,19 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.jeepark.onestep.ui.theme.AmberText
 import com.jeepark.onestep.ui.theme.CreamSurface
+import java.time.LocalTime
 
 /**
  * 메인 화면의 넓은 공원. 끌어서 둘러보고, 두 손가락으로 확대·축소하고, 동물을 눌러 고르고, 길게 눌러 옮긴다.
+ * 배경은 [now]가 알려 주는 폰 시계에 맞춰 낮·저녁·밤으로 바뀐다.
  * 고른 동물의 카드와 동물 목록은 화면(MainScreen)이 [park]의 상태를 보고 그린다.
  */
 @Composable
-fun ParkView(park: ParkState, modifier: Modifier = Modifier) {
+fun ParkView(park: ParkState, modifier: Modifier = Modifier, now: () -> LocalTime = LocalTime::now) {
     val density = LocalDensity.current.density
     val haptics = LocalHapticFeedback.current
-    val images = remember { ParkImages() }
+    var time by remember { mutableStateOf(ParkTime.at(now())) }
+    val images = remember(time) { ParkImages(time) }
     var clock by remember { mutableFloatStateOf(0f) }
     var size by remember { mutableStateOf(IntSize.Zero) }
 
@@ -53,13 +56,19 @@ fun ParkView(park: ParkState, modifier: Modifier = Modifier) {
     }
     LaunchedEffect(park) {
         var last = withFrameNanos { it }
+        var secondsSinceTimeCheck = 0f
         while (true) {
-            withFrameNanos { now ->
+            withFrameNanos { frame ->
                 // 앱이 잠시 멈췄다 돌아와도 동물이 순간이동하지 않게 한 프레임의 길이를 제한한다
-                val seconds = ((now - last) / 1_000_000_000f).coerceAtMost(MAX_FRAME_SECONDS)
-                last = now
+                val seconds = ((frame - last) / 1_000_000_000f).coerceAtMost(MAX_FRAME_SECONDS)
+                last = frame
                 clock += seconds
                 park.tick(seconds)
+                secondsSinceTimeCheck += seconds
+                if (secondsSinceTimeCheck >= TIME_CHECK_SECONDS) {
+                    secondsSinceTimeCheck = 0f
+                    time = ParkTime.at(now())
+                }
             }
         }
     }
@@ -109,7 +118,7 @@ private fun Minimap(images: ParkImages, park: ParkState, modifier: Modifier) {
     val shape = RoundedCornerShape(14.dp)
     Canvas(
         modifier = modifier
-            .size(width = 96.dp, height = 160.dp)
+            .size(width = 96.dp, height = 176.dp)
             .clip(shape)
             .border(3.dp, CreamSurface, shape)
     ) {
@@ -131,4 +140,5 @@ private fun Minimap(images: ParkImages, park: ParkState, modifier: Modifier) {
     }
 }
 
+private const val TIME_CHECK_SECONDS = 1f
 private const val MAX_FRAME_SECONDS = 0.05f
