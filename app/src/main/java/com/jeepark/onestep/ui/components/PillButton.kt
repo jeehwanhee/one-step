@@ -10,7 +10,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -21,9 +20,10 @@ import com.jeepark.onestep.ui.theme.PrimaryGreenShadow
 import com.jeepark.onestep.ui.theme.SecondaryBackground
 import com.jeepark.onestep.ui.theme.SecondaryBorder
 
-private val PillShape = RoundedCornerShape(percent = 50)
+/** 앱의 글자 버튼이 함께 쓰는 모서리. (화살표 같은 아이콘 버튼은 원형) */
+internal val ButtonShape = RoundedCornerShape(16.dp)
 
-/** 목업의 "새 퀘스트 받기" 같은 프라이머리 pill 버튼: 진한 그린 배경 + 하드 오프셋 섀도. */
+/** 목업의 "새 퀘스트 받기" 같은 프라이머리 버튼: 진한 그린 배경 + 하드 오프셋 섀도. */
 @Composable
 fun PrimaryPillButton(
     text: String,
@@ -31,12 +31,11 @@ fun PrimaryPillButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     minHeight: Dp = 58.dp,
-    shape: Shape = PillShape,
 ) {
     Button(
         onClick = onClick,
         enabled = enabled,
-        shape = shape,
+        shape = ButtonShape,
         elevation = ButtonDefaults.buttonElevation(
             defaultElevation = 0.dp,
             pressedElevation = 0.dp,
@@ -51,13 +50,13 @@ fun PrimaryPillButton(
         modifier = modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = minHeight)
-            .flatShadow(shape = shape, color = PrimaryGreenShadow)
+            .flatShadow(shape = ButtonShape, color = PrimaryGreenShadow)
     ) {
         Text(text = text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
     }
 }
 
-/** 목업의 "발자취"/"진척도"/"포기" 같은 세컨더리 pill 버튼: 연한 크림 배경 + 얇은 보더. */
+/** 목업의 "발자취"/"진척도"/"포기" 같은 세컨더리 버튼: 연한 크림 배경 + 얇은 보더. */
 @Composable
 fun SecondaryPillButton(
     text: String,
@@ -65,12 +64,11 @@ fun SecondaryPillButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     minHeight: Dp = 58.dp,
-    shape: Shape = PillShape,
 ) {
     Button(
         onClick = onClick,
         enabled = enabled,
-        shape = shape,
+        shape = ButtonShape,
         elevation = ButtonDefaults.buttonElevation(
             defaultElevation = 0.dp,
             pressedElevation = 0.dp,

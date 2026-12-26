@@ -9,17 +9,13 @@ class AnimalRegistryTest {
 
     private val all = AnimalRegistry.all
 
-    // ===== 식별자·이름 =====
+    // ===== 식별자 =====
 
     @Test
-    fun `동물의 id와 이름은 기존 순서 그대로다`() {
+    fun `동물의 id는 기존 순서 그대로다`() {
         assertEquals(
             listOf("chick", "turtle", "cat", "dog", "bluebird", "bear", "horse", "dolphin"),
             all.map { it.id },
-        )
-        assertEquals(
-            listOf("병아리", "거북이", "고양이", "강아지", "파랑새", "곰", "말", "돌고래"),
-            all.map { it.name },
         )
     }
 

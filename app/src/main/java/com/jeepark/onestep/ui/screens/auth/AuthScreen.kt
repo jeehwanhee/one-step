@@ -85,10 +85,11 @@ fun AuthScreen(
                 Text(
                     text       = "한걸음,",
                     fontSize   = 38.sp,
+                    lineHeight = 49.sp,
                     fontWeight = FontWeight.Bold,
                     color      = Color.White
                 )
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(8.dp))
                 Text(
                     text     = "오늘도 한 걸음씩",
                     fontSize = 15.sp,

@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.jeepark.onestep.domain.model.Mood
+import com.jeepark.onestep.ui.components.ButtonShape
 import com.jeepark.onestep.ui.components.FlatCard
 import com.jeepark.onestep.ui.theme.HeadingText
 import com.jeepark.onestep.ui.theme.MutedText
@@ -107,7 +108,7 @@ fun QuestInputDialog(
                     onClick  = { selectedMood?.let { if (!isLoading) onSearch(it) } },
                     modifier = Modifier.fillMaxWidth(),
                     enabled  = selectedMood != null && !isLoading,
-                    shape    = RoundedCornerShape(14.dp),
+                    shape    = ButtonShape,
                     colors   = ButtonDefaults.buttonColors(
                         containerColor         = PrimaryGreen,
                         disabledContainerColor = PrimaryGreen.copy(alpha = 0.4f)

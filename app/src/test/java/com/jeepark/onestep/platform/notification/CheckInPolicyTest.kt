@@ -20,6 +20,11 @@ class CheckInPolicyTest {
     }
 
     @Test
+    fun `모든 단계에 제목과 내용이 있다`() {
+        assertEquals(CheckInPolicy.DAY_MARKS.toSet(), CheckInPolicy.MESSAGES.keys)
+    }
+
+    @Test
     fun `안부 문구에는 압박 표현이 없다`() {
         CheckInPolicy.MESSAGES.values.forEach { message ->
             val text = message.title + message.content

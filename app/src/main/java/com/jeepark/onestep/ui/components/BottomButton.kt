@@ -3,7 +3,6 @@ package com.jeepark.onestep.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedTextFieldDefaults.contentPadding
@@ -32,8 +31,9 @@ fun BottomButton (
     Button(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(10.dp),
-        border = BorderStroke(borderWidth.dp, borderColor),
+        shape = ButtonShape,
+        // 두께가 0이어도 1px 선이 그려지므로 아예 없앤다
+        border = if (borderWidth > 0) BorderStroke(borderWidth.dp, borderColor) else null,
         colors = ButtonDefaults.buttonColors(
             containerColor = containerColor,
             contentColor = textColor,

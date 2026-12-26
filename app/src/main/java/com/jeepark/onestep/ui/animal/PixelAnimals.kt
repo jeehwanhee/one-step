@@ -357,6 +357,9 @@ private val DOLPHIN_PIXELS = arrayOf(
 class PixelSprite(val pixels: Array<IntArray>, val colors: List<Color>) {
     val width: Int get() = pixels.firstOrNull()?.size ?: 0
     val height: Int get() = pixels.size
+
+    /** 그림이 있는 마지막 줄까지의 높이. 아래쪽 투명한 줄을 빼고 발을 땅에 맞출 때 쓴다. */
+    val footRow: Int = pixels.indexOfLast { row -> row.any { it != 0 } } + 1
 }
 
 internal val CHICK_SPRITE    = PixelSprite(CHICK_PIXELS, CHICK_COLORS)

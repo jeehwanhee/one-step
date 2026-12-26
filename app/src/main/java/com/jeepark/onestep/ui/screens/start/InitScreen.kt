@@ -66,10 +66,11 @@ fun InitScreen(
             Text(
                 text       = "한걸음,",
                 fontSize   = 42.sp,
+                lineHeight = 55.sp,
                 fontWeight = FontWeight.Bold,
                 color      = Color.White
             )
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(8.dp))
             Text(
                 text     = "오늘도 한 걸음씩",
                 fontSize = 16.sp,

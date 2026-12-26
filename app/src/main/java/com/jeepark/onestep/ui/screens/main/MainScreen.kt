@@ -1,6 +1,7 @@
 package com.jeepark.onestep.ui.screens.main
 
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,7 +36,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -45,6 +48,7 @@ import com.jeepark.onestep.domain.model.Quest
 import com.jeepark.onestep.domain.model.assessmentState
 import com.jeepark.onestep.domain.rules.MAX_TIER
 import com.jeepark.onestep.domain.rules.needsAssessment
+import com.jeepark.onestep.ui.animal.AnimalRegistry
 import com.jeepark.onestep.ui.components.FlatCard
 import com.jeepark.onestep.ui.components.PrimaryPillButton
 import com.jeepark.onestep.ui.components.SecondaryPillButton
@@ -53,7 +57,11 @@ import com.jeepark.onestep.ui.components.dialogs.GiveUpReasonDialog
 import com.jeepark.onestep.ui.components.dialogs.QuestInputDialog
 import com.jeepark.onestep.ui.components.dialogs.QuestSuggestDialog
 import com.jeepark.onestep.ui.components.dialogs.QuestVerifyDialog
-import com.jeepark.onestep.ui.park.ParkBackground
+import com.jeepark.onestep.ui.park.AnimalCard
+import com.jeepark.onestep.ui.park.AnimalListCard
+import com.jeepark.onestep.ui.park.FindAnimalButton
+import com.jeepark.onestep.ui.park.ParkView
+import com.jeepark.onestep.ui.park.ParkViewModel
 import com.jeepark.onestep.ui.theme.AmberText
 import com.jeepark.onestep.ui.theme.CreamBackground
 import com.jeepark.onestep.ui.theme.CreamSurface
@@ -78,6 +86,8 @@ fun MainScreen(
     val isSavingQuest by vm.isSavingQuest.collectAsState()
     val loadError by vm.loadError.collectAsState()
     val tier = (user?.tier ?: 0).coerceIn(0, MAX_TIER)
+    val park = viewModel<ParkViewModel>().park
+    val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -88,6 +98,11 @@ fun MainScreen(
     var currentQuestIndex by remember { mutableStateOf(0) }
     var currentQuest      by remember { mutableStateOf<Quest?>(null) }
     var showTierUp        by remember { mutableStateOf(false) }
+    var questCardHeight   by remember { mutableStateOf(0.dp) }
+
+    LaunchedEffect(tier) { park.setAnimals(AnimalRegistry.unlockedAt(tier)) }
+
+    BackHandler(enabled = park.isListOpen || park.selectedAnimal != null) { park.closeCards() }
 
     LaunchedEffect(showTierUp) {
         if (showTierUp) {
@@ -157,33 +172,44 @@ fun MainScreen(
                     .padding(bottom = PARK_BOTTOM_INSET)
                     .clip(ParkShape)
             ) {
-                ParkBackground(tier = tier, modifier = Modifier.fillMaxSize())
-            }
-        }
-
-        // 활성 퀘스트가 없을 때만 퀘스트 버튼 표시
-        if (activeQuest == null) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 16.dp, vertical = 22.dp),
-                contentAlignment = Alignment.BottomCenter
-            ) {
-                QuestButton(limitReached = false) { showInputDialog = true }
-            }
-        }
-
-        // 활성 퀘스트 카드 (하단)
-        activeQuest?.let { quest ->
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.BottomCenter
-            ) {
-                ActiveQuestCard(
-                    quest      = quest,
-                    onGiveUp   = { showGiveUpDialog = true },
-                    onComplete = { showVerifyDialog = true }
+                ParkView(park = park, modifier = Modifier.fillMaxSize())
+                // 퀘스트 카드는 공원 아래쪽을 덮으므로 버튼을 그 위로 올린다
+                val coveredHeight = if (activeQuest != null) questCardHeight - PARK_BOTTOM_INSET else 0.dp
+                FindAnimalButton(
+                    onClick = { park.openList() },
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 12.dp, bottom = coveredHeight.coerceAtLeast(0.dp) + 16.dp)
                 )
+            }
+        }
+
+        // 아래쪽 한 자리: 동물 목록 · 동물 카드 · 퀘스트 카드 · 퀘스트 버튼 중 하나
+        val selectedAnimal = park.selectedAnimal
+        val quest = activeQuest
+        Box(modifier = Modifier.align(Alignment.BottomCenter)) {
+            when {
+                park.isListOpen -> AnimalListCard(
+                    park     = park,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                )
+                selectedAnimal != null -> AnimalCard(
+                    park     = park,
+                    animal   = selectedAnimal,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                )
+                quest != null -> Box(
+                    Modifier.onSizeChanged { questCardHeight = with(density) { it.height.toDp() } }
+                ) {
+                    ActiveQuestCard(
+                        quest      = quest,
+                        onGiveUp   = { showGiveUpDialog = true },
+                        onComplete = { showVerifyDialog = true }
+                    )
+                }
+                else -> Box(Modifier.padding(horizontal = 16.dp, vertical = 22.dp)) {
+                    QuestButton(limitReached = false) { showInputDialog = true }
+                }
             }
         }
 
@@ -291,7 +317,6 @@ private val ParkShape = RoundedCornerShape(24.dp)
 
 // 퀘스트 버튼(58dp + 아래 여백 22dp)과 그 위 여유 16dp
 private val PARK_BOTTOM_INSET = 96.dp
-private val MainButtonShape = RoundedCornerShape(16.dp)
 
 // ===== 하단 퀘스트 버튼 =====
 
@@ -300,8 +325,7 @@ private fun QuestButton(limitReached: Boolean, onClick: () -> Unit) {
     PrimaryPillButton(
         text = if (limitReached) "오늘은 여기까지, 내일 시도해 주세요" else "새 퀘스트 받기",
         onClick = onClick,
-        enabled = !limitReached,
-        shape = MainButtonShape
+        enabled = !limitReached
     )
 }
 
@@ -348,15 +372,13 @@ private fun ActiveQuestCard(
                     text = "포기",
                     onClick = onGiveUp,
                     modifier = Modifier.weight(1f),
-                    minHeight = 52.dp,
-                    shape = MainButtonShape
+                    minHeight = 52.dp
                 )
                 PrimaryPillButton(
                     text = "완료했어요",
                     onClick = onComplete,
                     modifier = Modifier.weight(2f),
-                    minHeight = 52.dp,
-                    shape = MainButtonShape
+                    minHeight = 52.dp
                 )
             }
         }

@@ -3,6 +3,7 @@ package com.jeepark.onestep.ui.park
 import com.jeepark.onestep.ui.animal.Animal
 import com.jeepark.onestep.ui.animal.AnimalIds
 import com.jeepark.onestep.ui.animal.AnimalRegistry
+import com.jeepark.onestep.ui.animal.AnimalZone
 
 // 공원 화면(ParkBackground)에서 동물이 놓이는 위치와 그 계산.
 // 화면을 그리지 않는 순수 데이터·계산이라 단위 테스트할 수 있다.
@@ -90,7 +91,7 @@ internal fun animalTopY(placed: PlacedAnimal, areaHeight: Float, pixelSize: Floa
     val skyZoneBottom    = areaHeight / 3f
     val groundZoneTop    = areaHeight / 3f
     val groundZoneBottom = areaHeight * 0.88f
-    return if (placed.animal.isSky) {
+    return if (placed.animal.zone == AnimalZone.SKY) {
         val range = (skyZoneBottom - animalH).coerceAtLeast(0f)
         placed.placement.y * range
     } else {

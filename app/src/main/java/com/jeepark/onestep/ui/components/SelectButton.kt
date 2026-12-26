@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedTextFieldDefaults.contentPadding
@@ -19,7 +18,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.jeepark.onestep.ui.theme.HeadingText
@@ -37,13 +38,13 @@ fun SelectButton(
     isSelectedLeft: Boolean = true,
 
 ) {
-    Row(modifier = modifier.fillMaxWidth()) {
+    Row(modifier = modifier.fillMaxWidth().clip(ButtonShape)) {
         Button(
             onClick = leftOnClick,
             modifier = Modifier
                 .weight(1f)
                 .heightIn(min = 69.dp),
-            shape = RoundedCornerShape(0.dp),
+            shape = RectangleShape,
             colors = ButtonDefaults.buttonColors(
                 containerColor = if (isSelectedLeft) PrimaryGreen else SecondaryBackground,
                 contentColor = if (isSelectedLeft) Color.White else HeadingText,
@@ -61,7 +62,7 @@ fun SelectButton(
             modifier = Modifier
                 .weight(1f)
                 .heightIn(min = 69.dp),
-            shape = RoundedCornerShape(0.dp),
+            shape = RectangleShape,
             colors = ButtonDefaults.buttonColors(
                 containerColor = if (!isSelectedLeft) PrimaryGreen else SecondaryBackground,
                 contentColor = if (!isSelectedLeft) Color.White else HeadingText,

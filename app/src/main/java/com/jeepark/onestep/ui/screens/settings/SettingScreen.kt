@@ -44,10 +44,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jeepark.onestep.domain.model.LegalLinks
+import com.jeepark.onestep.ui.components.flatShadow
+import com.jeepark.onestep.ui.theme.CreamBackground
+import com.jeepark.onestep.ui.theme.CreamSurface
+import com.jeepark.onestep.ui.theme.HeadingText
+import com.jeepark.onestep.ui.theme.MutedText
+import com.jeepark.onestep.ui.theme.PrimaryGreen
+import com.jeepark.onestep.ui.theme.SecondaryBackground
+import com.jeepark.onestep.ui.theme.SecondaryBorder
 
-private val S_BG      = Color(0xFFFDF8F0)
-private val S_CARD    = Color(0xFFFFFFFF)
-private val S_PRIMARY = Color(0xFF5A9848)
+/** 되돌릴 수 없는 동작(로그아웃·탈퇴)의 글자색. */
+private val DangerText = Color(0xFFE05050)
 
 @Composable
 fun SettingScreen(
@@ -71,7 +78,7 @@ fun SettingScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(S_BG)
+            .background(CreamBackground)
             .verticalScroll(rememberScrollState())
     ) {
         // 헤더
@@ -85,14 +92,14 @@ fun SettingScreen(
                 Icon(
                     imageVector        = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = "뒤로가기",
-                    tint               = Color(0xFF4A4A4A)
+                    tint               = HeadingText
                 )
             }
             Text(
                 text       = "설정",
                 fontSize   = 18.sp,
                 fontWeight = FontWeight.Bold,
-                color      = Color(0xFF2A2A2A)
+                color      = HeadingText
             )
         }
 
@@ -102,21 +109,21 @@ fun SettingScreen(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             shape     = RoundedCornerShape(16.dp),
-            colors    = CardDefaults.cardColors(containerColor = S_CARD),
+            colors    = CardDefaults.cardColors(containerColor = CreamSurface),
             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
         ) {
             Column(modifier = Modifier.padding(20.dp)) {
                 Text(
                     text       = state.nickname.ifEmpty { "이름 없음" },
                     fontSize   = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color      = Color(0xFF2A2A2A)
+                    fontWeight = FontWeight.Bold,
+                    color      = HeadingText
                 )
                 Spacer(Modifier.height(3.dp))
                 Text(
                     text     = state.email,
                     fontSize = 13.sp,
-                    color    = Color(0xFF888888)
+                    color    = MutedText
                 )
             }
         }
@@ -155,44 +162,67 @@ fun SettingScreen(
         Spacer(Modifier.height(36.dp))
 
         SettingCard {
-            PlainRow(label = "계정 탈퇴", textColor = Color(0xFFE05050)) { vm.showDeleteDialog() }
+            PlainRow(label = "계정 탈퇴", textColor = DangerText) { vm.showDeleteDialog() }
         }
 
         Spacer(Modifier.height(40.dp))
     }
 
-    // 로그아웃 다이얼로그
     if (state.showLogoutDialog) {
-        AlertDialog(
-            onDismissRequest = vm::dismissLogoutDialog,
-            title            = { Text("로그아웃") },
-            text             = { Text("로그아웃 하시겠어요?") },
-            confirmButton    = {
-                TextButton(onClick = vm::confirmLogout) { Text("로그아웃", color = Color(0xFFE05050)) }
-            },
-            dismissButton    = {
-                TextButton(onClick = vm::dismissLogoutDialog) { Text("취소") }
-            }
+        ConfirmDialog(
+            title       = "로그아웃",
+            message     = "로그아웃 하시겠어요?",
+            confirmText = "로그아웃",
+            onConfirm   = vm::confirmLogout,
+            onDismiss   = vm::dismissLogoutDialog
         )
     }
 
-    // 탈퇴 다이얼로그
     if (state.showDeleteDialog) {
-        AlertDialog(
-            onDismissRequest = vm::dismissDeleteDialog,
-            title            = { Text("계정 탈퇴") },
-            text             = { Text("탈퇴하면 모든 데이터가 삭제되며\n복구할 수 없어요. 정말 탈퇴하시겠어요?") },
-            confirmButton    = {
-                TextButton(onClick = vm::confirmDelete) { Text("탈퇴하기", color = Color(0xFFE05050)) }
-            },
-            dismissButton    = {
-                TextButton(onClick = vm::dismissDeleteDialog) { Text("취소") }
-            }
+        ConfirmDialog(
+            title       = "계정 탈퇴",
+            message     = "탈퇴하면 모든 데이터가 삭제되며\n복구할 수 없어요. 정말 탈퇴하시겠어요?",
+            confirmText = "탈퇴하기",
+            onConfirm   = vm::confirmDelete,
+            onDismiss   = vm::dismissDeleteDialog
         )
     }
 }
 
 // ───── 재사용 컴포넌트 ─────────────────────────────────
+
+/** 퀘스트 창과 같은 크림색 카드 모양의 확인 창. */
+@Composable
+private fun ConfirmDialog(
+    title: String,
+    message: String,
+    confirmText: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val shape = RoundedCornerShape(22.dp)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        modifier         = Modifier.flatShadow(shape = shape, color = SecondaryBorder, offset = 3.dp),
+        shape            = shape,
+        containerColor   = CreamSurface,
+        tonalElevation   = 0.dp,
+        title            = {
+            Text(title, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold, color = HeadingText)
+        },
+        text             = { Text(message, fontSize = 14.sp, lineHeight = 20.sp, color = MutedText) },
+        confirmButton    = {
+            TextButton(onClick = onConfirm) {
+                Text(confirmText, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = DangerText)
+            }
+        },
+        dismissButton    = {
+            TextButton(onClick = onDismiss) {
+                Text("취소", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = PrimaryGreen)
+            }
+        }
+    )
+}
 
 @Composable
 private fun SettingCard(content: @Composable ColumnScope.() -> Unit) {
@@ -201,7 +231,7 @@ private fun SettingCard(content: @Composable ColumnScope.() -> Unit) {
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
         shape     = RoundedCornerShape(16.dp),
-        colors    = CardDefaults.cardColors(containerColor = S_CARD),
+        colors    = CardDefaults.cardColors(containerColor = CreamSurface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column { content() }
@@ -221,15 +251,16 @@ private fun SwitchRow(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment     = Alignment.CenterVertically
     ) {
-        Text(text = label, fontSize = 15.sp, color = Color(0xFF2A2A2A), modifier = Modifier.weight(1f))
+        Text(text = label, fontSize = 15.sp, color = HeadingText, modifier = Modifier.weight(1f))
         Switch(
             checked         = checked,
             onCheckedChange = onCheckedChange,
             colors          = SwitchDefaults.colors(
                 checkedThumbColor  = Color.White,
-                checkedTrackColor  = S_PRIMARY,
-                uncheckedThumbColor = Color.White,
-                uncheckedTrackColor = Color(0xFFCCCCCC)
+                checkedTrackColor  = PrimaryGreen,
+                uncheckedThumbColor = MutedText,
+                uncheckedTrackColor = SecondaryBackground,
+                uncheckedBorderColor = MutedText
             )
         )
     }
@@ -249,11 +280,11 @@ private fun ArrowRow(label: String, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment     = Alignment.CenterVertically
     ) {
-        Text(text = label, fontSize = 15.sp, color = Color(0xFF2A2A2A), modifier = Modifier.weight(1f))
+        Text(text = label, fontSize = 15.sp, color = HeadingText, modifier = Modifier.weight(1f))
         Icon(
             imageVector        = Icons.AutoMirrored.Filled.KeyboardArrowRight,
             contentDescription = null,
-            tint               = Color(0xFFCCCCCC),
+            tint               = MutedText,
             modifier           = Modifier.size(20.dp)
         )
     }
@@ -262,7 +293,7 @@ private fun ArrowRow(label: String, onClick: () -> Unit) {
 @Composable
 private fun PlainRow(
     label: String,
-    textColor: Color = Color(0xFF2A2A2A),
+    textColor: Color = HeadingText,
     onClick: () -> Unit
 ) {
     Row(
