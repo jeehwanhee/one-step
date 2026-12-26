@@ -48,7 +48,7 @@ private fun PixelSprite.toImage(): ImageBitmap {
 /** 보이는 부분만 그린다. [clock]은 숨쉬기·물결에 쓰는 흐른 시간(초). */
 internal fun DrawScope.drawPark(images: ParkImages, park: ParkState, viewport: ParkViewport, scale: Float, clock: Float) {
     val camera = park.camera
-    translate(-camera.x * scale, -camera.y * scale) {
+    translate(-(camera.x * scale).roundToInt().toFloat(), -(camera.y * scale).roundToInt().toFloat()) {
         drawMapImage(images.ground, MapPoint(0f, 0f), ParkMap.WIDTH, ParkMap.HEIGHT, scale)
 
         val held = park.held
@@ -103,7 +103,7 @@ private fun ParkResident.pose(clock: Float): Pose {
         ResidentAction.Held -> Pose(lift = 20f, tilt = sin(clock * 6f) * 4f, scaleX = 1.12f, scaleY = 1.12f)
         ResidentAction.Attending, is ResidentAction.Idle -> breathing(clock)
     }
-    val bounce = reaction?.let { abs(sin(it.elapsed * 9f)) * 10f * (1f - it.elapsed / REACTION_SECONDS) } ?: 0f
+    val bounce = reaction?.let { abs(sin(it.elapsed * BOUNCE_SPEED)) * BOUNCE_HEIGHT * (1f - it.elapsed / REACTION_SECONDS) } ?: 0f
     val flying = if (animal.zone == AnimalZone.SKY) altitude + sin(clock * 3f) * 4f else 0f
     return base.copy(lift = base.lift + bounce + flying)
 }
@@ -130,7 +130,7 @@ private fun DrawScope.drawResident(images: ParkImages, resident: ParkResident, s
             )
         }
     }
-    resident.reaction?.let { drawReaction(it, Offset(body.x, body.y - resident.height * scale), scale) }
+    resident.reaction?.let { drawReaction(it, resident, Offset(body.x, body.y - resident.height * scale), scale) }
 }
 
 /** 땅에서는 그림자, 물에서는 물결. 높이 뜰수록 작아진다. */
@@ -157,21 +157,26 @@ private fun DrawScope.drawLandingSpot(spot: MapPoint, scale: Float) {
 
 // ===== 반응 =====
 
-private fun DrawScope.drawReaction(reaction: Reaction, head: Offset, scale: Float) {
+/** 머리 위는 말풍선 자리이므로 하트와 간식은 몸 옆에 그린다. */
+private fun DrawScope.drawReaction(reaction: Reaction, resident: ParkResident, head: Offset, scale: Float) {
     val progress = reaction.elapsed / REACTION_SECONDS
     val alpha = (1f - progress) * 1.6f
     when (reaction.kind) {
-        ReactionKind.PET -> HEARTS.forEach { (x, y, size) ->
-            val center = Offset(head.x + x * scale, head.y - (y + progress * 26f) * scale)
+        ReactionKind.PET -> HEARTS.forEach { (side, drop, size) ->
+            val x = side * (resident.width / 2 + 10f)
+            val center = Offset(head.x + x * scale, head.y + (drop - progress * 26f) * scale)
             drawPath(heartPath(center, size * scale), HEART.copy(alpha = alpha.coerceIn(0f, 1f)))
         }
-        // 간식은 위에서 떨어져 머리에서 사라진다
+        // 간식은 보고 있는 쪽 얼굴 앞에서 발밑으로 떨어진다
         ReactionKind.SNACK -> if (progress < 0.5f) {
-            val center = Offset(head.x, head.y - (44f - progress * 88f) * scale)
+            val side = if (resident.facesRight) 1f else -1f
+            val center = Offset(
+                head.x + side * (resident.width / 2 + 10f) * scale,
+                head.y + (progress * 2f * (resident.height - 10f)) * scale,
+            )
             drawCircle(COOKIE, 10f * scale, center)
             COOKIE_CHIPS.forEach { (x, y) -> drawCircle(COOKIE_CHIP, 2f * scale, Offset(center.x + x * scale, center.y + y * scale)) }
         }
-        ReactionKind.TALK -> Unit
     }
 }
 
@@ -193,9 +198,14 @@ private fun DrawScope.drawMapImage(image: ImageBitmap, topLeft: MapPoint, width:
 }
 
 private const val STRIDE = 22f
+
+// 쓰다듬거나 간식을 줬을 때 살짝 들썩이는 높이(dp)와 빠르기
+private const val BOUNCE_HEIGHT = 4f
+private const val BOUNCE_SPEED = 7f
 private val SHADOW = Color(0xFF1E3C14).copy(alpha = 0.28f)
 private val HEART = Color(0xFFE86A6A)
 private val COOKIE = Color(0xFFC98B4B)
 private val COOKIE_CHIP = Color(0xFF6B4A2A)
 private val COOKIE_CHIPS = listOf(-4f to -3f, 4f to -2f, 0f to 4f)
-private val HEARTS = listOf(Triple(-28f, 6f, 18f), Triple(2f, 24f, 26f), Triple(32f, 8f, 20f))
+// 몸 왼쪽(-1)·오른쪽(1), 머리 꼭대기에서 내려온 거리(dp), 크기(dp)
+private val HEARTS = listOf(Triple(-1f, 26f, 20f), Triple(1f, 22f, 24f), Triple(1.3f, 42f, 16f))

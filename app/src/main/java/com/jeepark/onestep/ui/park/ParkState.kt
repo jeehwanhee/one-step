@@ -2,6 +2,7 @@ package com.jeepark.onestep.ui.park
 
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.jeepark.onestep.ui.animal.Animal
@@ -19,6 +20,10 @@ class ParkState(private val random: Random = Random.Default) {
         private set
     internal var camera by mutableStateOf(MapPoint(0f, 0f))
         private set
+    /** 확대 배율. 1이면 지도 1dp가 화면 1dp이다. */
+    internal var zoom by mutableFloatStateOf(1f)
+        private set
+    /** 지금 배율로 화면에 보이는 지도의 크기. */
     internal var viewport by mutableStateOf<ParkViewport?>(null)
         private set
 
@@ -28,14 +33,21 @@ class ParkState(private val random: Random = Random.Default) {
     /** 동물 찾기 목록이 열려 있는지. 카드와 목록은 동시에 열리지 않는다. */
     var isListOpen by mutableStateOf(false)
         private set
-    /** 카드에 보이는 대사. */
+    /** 공원 위의 버튼과 퀘스트 카드·버튼이 보이는지. 빈 곳을 누를 때마다 바뀐다. */
+    var areControlsVisible by mutableStateOf(true)
+        private set
+    /** 고른 동물이 마지막으로 한 말. */
     var line by mutableStateOf("")
+        private set
+    /** 고른 동물의 머리 위에 떠 있는 말풍선. */
+    internal var speech by mutableStateOf<Speech?>(null)
         private set
     internal var heldId by mutableStateOf<String?>(null)
         private set
     internal var isMinimapVisible by mutableStateOf(false)
         private set
 
+    private var screen by mutableStateOf<ParkViewport?>(null)
     private var cameraTarget: MapPoint? = null
     private var cameraVelocity = MapPoint(0f, 0f)
     private var minimapSeconds = 0f
@@ -58,11 +70,28 @@ class ParkState(private val random: Random = Random.Default) {
         focusOn(newest.id, isInstant = isFirstArrival)
     }
 
-    internal fun resize(newViewport: ParkViewport) {
-        val isFirst = viewport == null
-        viewport = newViewport
-        camera = clampCamera(camera, newViewport)
-        if (isFirst) newestId?.let { focusOn(it, isInstant = true) }
+    val canZoomIn: Boolean get() = zoom < MAX_ZOOM
+    val canZoomOut: Boolean get() = screen?.let { zoom > minZoom(it) } ?: false
+
+    /**
+     * 공원이 놓인 화면의 크기(dp)를 알린다.
+     * 전체 화면으로 바뀌면 보던 곳이 가운데에 남고, 아래쪽만 늘거나 줄면 맵이 제자리에 있다.
+     */
+    internal fun resize(newScreen: ParkViewport) {
+        val old = viewport
+        val isSameWidth = screen?.width == newScreen.width
+        screen = newScreen
+        zoom = clampZoom(zoom, newScreen)
+        val view = ParkViewport(newScreen.width / zoom, newScreen.height / zoom)
+        viewport = view
+        if (old == null) {
+            newestId?.let { focusOn(it, isInstant = true) }
+            return
+        }
+        val shift =
+            if (isSameWidth) STILL else MapPoint(old.width - view.width, old.height - view.height) * 0.5f
+        cameraTarget = cameraTarget?.let { clampCamera(it + shift, view) }
+        camera = clampCamera(camera + shift, view)
     }
 
     // ===== 시간 =====
@@ -71,6 +100,7 @@ class ParkState(private val random: Random = Random.Default) {
         moveCamera(seconds)
         residents = residents.map { it.advance(seconds, random) }
         followFinger(seconds)
+        speech = speech?.advance(seconds)
         if (isMinimapVisible) {
             minimapSeconds -= seconds
             if (minimapSeconds <= 0f) isMinimapVisible = false
@@ -96,27 +126,70 @@ class ParkState(private val random: Random = Random.Default) {
     private fun followFinger(seconds: Float) {
         val id = heldId ?: return
         val view = viewport ?: return
-        val scroll = edgeScrollVelocity(heldOnScreen, view)
+        val onScreenDp = ParkViewport(view.width * zoom, view.height * zoom)
+        val scroll = edgeScrollVelocity(heldOnScreen * zoom, onScreenDp) * (1f / zoom)
         if (scroll != STILL) camera = clampCamera(camera + scroll * seconds, view)
         update(id) { it.copy(position = clampToMap(camera + heldOnScreen + grabOffset)) }
     }
 
-    // ===== 맵 움직이기 (좌표는 화면 기준 dp) =====
+    // ===== 맵 움직이기 (좌표는 화면 왼쪽 위에서 잰 지도 거리) =====
 
     internal fun residentAt(onScreen: MapPoint): ParkResident? {
         val point = camera + onScreen
         return residents.filter { it.isHitBy(point) }.maxByOrNull { it.position.y }
     }
 
-    internal fun stopCamera() {
+    /** 움직이던 맵을 멈춘다. 움직이고 있었으면 true. */
+    internal fun stopCamera(): Boolean {
+        val wasMoving = cameraTarget != null || cameraVelocity != STILL
         cameraTarget = null
         cameraVelocity = STILL
+        return wasMoving
+    }
+
+    /**
+     * 빈 곳을 눌렀을 때: 카드가 열려 있으면 닫고, 아니면 공원 위의 버튼과 퀘스트를 숨기거나 다시 보인다.
+     * @param wasMoving 미끄러지던 맵을 멈추려고 누른 것이면 숨기지 않는다.
+     */
+    internal fun tapGround(wasMoving: Boolean) {
+        when {
+            isListOpen || selectedAnimal != null -> closeCards()
+            !wasMoving -> areControlsVisible = !areControlsVisible
+        }
+    }
+
+    fun showControls() {
+        areControlsVisible = true
     }
 
     internal fun panBy(finger: MapPoint) {
         val view = viewport ?: return
         camera = clampCamera(camera - finger, view)
         showMinimap()
+    }
+
+    /** 화면의 [focus] 지점에 보이던 곳을 그 자리에 둔 채 배율을 바꾼다. */
+    internal fun zoomTo(newZoom: Float, focus: MapPoint) {
+        val size = screen ?: return
+        val next = clampZoom(newZoom, size)
+        if (next == zoom) return
+        val point = camera + focus
+        val focusAfter = focus * (zoom / next)
+        val view = ParkViewport(size.width / next, size.height / next)
+        zoom = next
+        viewport = view
+        camera = clampCamera(point - focusAfter, view)
+        showMinimap()
+    }
+
+    fun zoomIn() = zoomFromCenter(ZOOM_LEVELS.firstOrNull { it > zoom } ?: MAX_ZOOM)
+
+    fun zoomOut() = zoomFromCenter(ZOOM_LEVELS.lastOrNull { it < zoom } ?: 0f)
+
+    private fun zoomFromCenter(newZoom: Float) {
+        val view = viewport ?: return
+        stopCamera()
+        zoomTo(newZoom, MapPoint(view.width / 2, view.height / 2))
     }
 
     internal fun fling(fingerVelocity: MapPoint) {
@@ -147,11 +220,12 @@ class ParkState(private val random: Random = Random.Default) {
 
     // ===== 동물과 놀기 =====
 
+    /** 동물을 고르면 말풍선으로 말을 건넨다. 이미 고른 동물을 다시 누르면 다른 말을 한다. */
     fun select(id: String) {
-        closeCards()
+        if (selectedAnimal?.id != id) closeCards()
         val resident = residents.firstOrNull { it.id == id } ?: return
         selectedAnimal = resident.animal
-        line = resident.animal.messages.randomOrNull(random).orEmpty()
+        say(resident.animal.messages)
         update(id) {
             // 놓을 수 없는 곳에서 돌아가던 중이면 도착할 자리에서 멈춘다
             val spot = (it.action as? ResidentAction.Returning)?.to ?: it.position
@@ -170,6 +244,7 @@ class ParkState(private val random: Random = Random.Default) {
         isListOpen = false
         val id = selectedAnimal?.id ?: return
         selectedAnimal = null
+        speech = null
         update(id) { if (it.action == ResidentAction.Attending) it.copy(action = idle(random)) else it }
     }
 
@@ -177,13 +252,16 @@ class ParkState(private val random: Random = Random.Default) {
 
     fun giveSnack() = react(ReactionKind.SNACK) { it.snackLines }
 
-    fun talk() = react(ReactionKind.TALK) { it.messages }
-
     private fun react(kind: ReactionKind, lines: (Animal) -> List<String>) {
         val animal = selectedAnimal ?: return
-        // 같은 대사가 이어서 나오면 눌러도 반응이 없는 것처럼 보인다
-        line = lines(animal).filter { it != line }.randomOrNull(random) ?: line
+        say(lines(animal))
         update(animal.id) { it.copy(reaction = Reaction(kind)) }
+    }
+
+    private fun say(lines: List<String>) {
+        // 같은 대사가 이어서 나오면 눌러도 반응이 없는 것처럼 보인다
+        line = lines.filter { it != line }.randomOrNull(random) ?: line
+        speech = Speech(line)
     }
 
     // ===== 내부 =====
@@ -217,7 +295,8 @@ class ParkState(private val random: Random = Random.Default) {
         val STILL = MapPoint(0f, 0f)
         val MAP_CENTER = MapPoint(ParkMap.WIDTH / 2, ParkMap.HEIGHT / 2)
         const val CAMERA_EASE = 7f
-        const val FLING_FRICTION = 4f
+        const val FLING_FRICTION = 7f
+        val ZOOM_LEVELS = listOf(0.5f, 0.75f, 1f, 1.5f, 2f)
         const val MINIMAP_SECONDS = 1.5f
         const val CARD_OPEN_ANCHOR = 0.35f
 

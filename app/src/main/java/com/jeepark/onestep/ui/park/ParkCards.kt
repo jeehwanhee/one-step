@@ -11,17 +11,12 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ChatBubble
 import androidx.compose.material.icons.filled.Cookie
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Pets
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,17 +25,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jeepark.onestep.ui.animal.Animal
 import com.jeepark.onestep.ui.animal.PixelAnimalRenderer
 import com.jeepark.onestep.ui.components.FlatCard
-import com.jeepark.onestep.ui.components.flatShadow
-import com.jeepark.onestep.ui.theme.CreamSurface
 import com.jeepark.onestep.ui.theme.HeadingText
 import com.jeepark.onestep.ui.theme.MutedText
 import com.jeepark.onestep.ui.theme.PrimaryGreen
@@ -51,7 +41,7 @@ import com.jeepark.onestep.ui.theme.SecondaryBorder
 
 private val ItemShape = RoundedCornerShape(16.dp)
 
-/** 동물을 눌렀을 때 아래에 열리는 카드. */
+/** 동물을 눌렀을 때 아래에 열리는 카드. 동물의 말은 [ParkView]가 말풍선으로 보여 준다. */
 @Composable
 fun AnimalCard(park: ParkState, animal: Animal, modifier: Modifier = Modifier) {
     FlatCard(modifier = modifier.fillMaxWidth()) {
@@ -71,16 +61,9 @@ fun AnimalCard(park: ParkState, animal: Animal, modifier: Modifier = Modifier) {
                         .padding(horizontal = 10.dp, vertical = 2.dp)
                 )
             }
-            Text(
-                "\"${park.line}\"",
-                fontSize = 14.sp,
-                color = HeadingText,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-            )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PlayButton("쓰다듬기", Icons.Default.Favorite, Modifier.weight(1f)) { park.pet() }
                 PlayButton("간식 주기", Icons.Default.Cookie, Modifier.weight(1f)) { park.giveSnack() }
-                PlayButton("말 걸기", Icons.Default.ChatBubble, Modifier.weight(1f)) { park.talk() }
             }
         }
     }
@@ -103,20 +86,6 @@ private fun PlayButton(label: String, icon: ImageVector, modifier: Modifier, onC
             Icon(icon, contentDescription = null, tint = PrimaryGreen, modifier = Modifier.size(24.dp))
             Text(label, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = HeadingText)
         }
-    }
-}
-
-/** 동물 목록을 여는 발바닥 버튼. */
-@Composable
-fun FindAnimalButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    IconButton(
-        onClick = onClick,
-        colors = IconButtonDefaults.iconButtonColors(containerColor = CreamSurface, contentColor = PrimaryGreen),
-        modifier = modifier
-            .size(48.dp)
-            .flatShadow(CircleShape, SecondaryBorder, 3.dp)
-    ) {
-        Icon(Icons.Default.Pets, contentDescription = "동물 찾기", modifier = Modifier.size(24.dp))
     }
 }
 

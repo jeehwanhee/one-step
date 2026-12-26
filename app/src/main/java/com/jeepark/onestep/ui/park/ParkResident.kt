@@ -27,9 +27,26 @@ internal sealed interface ResidentAction {
     data class Returning(val from: MapPoint, val to: MapPoint, val elapsed: Float = 0f) : ResidentAction
 }
 
-internal enum class ReactionKind { PET, SNACK, TALK }
+internal enum class ReactionKind { PET, SNACK }
 
 internal data class Reaction(val kind: ReactionKind, val elapsed: Float = 0f)
+
+/** 말풍선 하나. 잠깐 떠올랐다가 사라진다. */
+internal data class Speech(val text: String, val elapsed: Float = 0f) {
+    val alpha: Float
+        get() = minOf(elapsed / APPEAR_SECONDS, (DURATION_SECONDS - elapsed) / FADE_SECONDS).coerceIn(0f, 1f)
+    /** 아래에서 떠오르는 정도. 1에서 시작해 0이 되면 제자리이다. */
+    val slide: Float get() = (1f - elapsed / APPEAR_SECONDS).coerceAtLeast(0f)
+
+    fun advance(seconds: Float): Speech? =
+        copy(elapsed = elapsed + seconds).takeIf { it.elapsed < DURATION_SECONDS }
+
+    private companion object {
+        const val APPEAR_SECONDS = 0.22f
+        const val FADE_SECONDS = 0.18f
+        const val DURATION_SECONDS = 2.6f
+    }
+}
 
 internal data class ParkResident(
     val animal: Animal,

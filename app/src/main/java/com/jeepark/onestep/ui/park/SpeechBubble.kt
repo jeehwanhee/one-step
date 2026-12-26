@@ -23,6 +23,9 @@ import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -79,7 +82,8 @@ internal fun SpeechBubble(
             text       = text,
             fontSize   = 13.sp,
             color      = Color(0xFF2A2A2A),
-            fontWeight = FontWeight.Medium
+            fontWeight = FontWeight.Medium,
+            modifier   = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
         )
     }
 }

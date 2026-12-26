@@ -13,27 +13,27 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import kotlin.math.hypot
 
-// 공원의 손가락 동작: 빈 곳 끌기(맵 이동), 동물 누르기, 고른 동물 문지르기, 동물 길게 눌러 끌기.
+// 공원의 손가락 동작: 빈 곳 끌기(맵 이동), 빈 곳 누르기(버튼 숨기기), 두 손가락 벌리기(확대·축소), 동물 누르기, 고른 동물 문지르기, 동물 길게 눌러 끌기.
 
-private enum class Press { TAP, MOVED, CANCELED }
+private enum class Press { TAP, MOVED, PINCHED, CANCELED }
 
 /**
- * @param pxPerDp 화면 px을 지도 단위(dp)로 바꾸는 비율.
+ * @param density 화면 1dp의 px 수. 여기에 공원의 확대 배율을 곱해 px을 지도 거리로 바꾼다.
  * @param onLift 동물을 들어 올린 순간(진동용).
  */
-internal suspend fun PointerInputScope.detectParkGestures(park: ParkState, pxPerDp: Float, onLift: () -> Unit) {
-    fun Offset.toMap() = MapPoint(x / pxPerDp, y / pxPerDp)
+internal suspend fun PointerInputScope.detectParkGestures(park: ParkState, density: Float, onLift: () -> Unit) {
+    fun Offset.toMap() = (density * park.zoom).let { MapPoint(x / it, y / it) }
 
     awaitEachGesture {
         val down = awaitFirstDown()
-        park.stopCamera()
+        val wasMoving = park.stopCamera()
         val resident = park.residentAt(down.position.toMap())
 
         // 정해진 시간 안에 떼거나 움직이지 않으면 길게 누른 것이다
         val press = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) { awaitPress(down) }
         when {
             press == Press.CANCELED -> Unit
-            press == Press.TAP -> if (resident != null) park.select(resident.id) else park.closeCards()
+            press == Press.TAP -> if (resident != null) park.select(resident.id) else park.tapGround(wasMoving)
             press == Press.MOVED && resident != null && resident.id == park.selectedAnimal?.id ->
                 rub(down.id) { park.pet() }
             press == null && resident != null -> {
@@ -46,14 +46,16 @@ internal suspend fun PointerInputScope.detectParkGestures(park: ParkState, pxPer
                     park.drop()
                 }
             }
-            else -> pan(down) { move, isEnd -> if (isEnd) park.fling(move.toMap()) else park.panBy(move.toMap()) }
+            else -> moveMap(park, down) { it.toMap() }
         }
     }
 }
 
 private suspend fun AwaitPointerEventScope.awaitPress(down: PointerInputChange): Press {
     while (true) {
-        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: return Press.CANCELED
+        val changes = awaitPointerEvent().changes
+        if (changes.count { it.pressed } > 1) return Press.PINCHED
+        val change = changes.firstOrNull { it.id == down.id } ?: return Press.CANCELED
         if (change.isConsumed) return Press.CANCELED
         if (change.changedToUp()) {
             change.consume()
@@ -76,15 +78,41 @@ private suspend fun AwaitPointerEventScope.followPointer(id: PointerId, onMove: 
     }
 }
 
-/** 끄는 동안은 움직인 거리를, 뗄 때는 속도(px/초)를 [onPan]에 넘긴다. */
-private suspend fun AwaitPointerEventScope.pan(down: PointerInputChange, onPan: (Offset, isEnd: Boolean) -> Unit) {
+/** 벌리기 시작한 순간의 두 손가락 간격(px)과 배율. */
+private data class Pinch(val first: PointerId, val second: PointerId, val spread: Float, val zoom: Float)
+
+/** 모든 손가락을 뗄 때까지, 한 손가락이면 맵을 끌고 두 손가락이면 끌면서 확대·축소한다. */
+private suspend fun AwaitPointerEventScope.moveMap(
+    park: ParkState,
+    down: PointerInputChange,
+    toMap: (Offset) -> MapPoint,
+) {
     val tracker = VelocityTracker().apply { addPointerInputChange(down) }
-    followPointer(down.id) {
-        tracker.addPointerInputChange(it)
-        onPan(it.positionChange(), false)
+    var pinch: Pinch? = null
+    var hasPinched = false
+    while (true) {
+        val changes = awaitPointerEvent().changes
+        val pressed = changes.filter { it.pressed }
+        if (pressed.isEmpty()) break
+        if (pressed.size == 1) {
+            pinch = null
+            tracker.addPointerInputChange(pressed[0])
+            park.panBy(toMap(pressed[0].positionChange()))
+        } else {
+            val (a, b) = pressed
+            hasPinched = true
+            val spread = (a.position - b.position).getDistance().coerceAtLeast(1f)
+            val start = pinch?.takeIf { it.first == a.id && it.second == b.id } ?: Pinch(a.id, b.id, spread, park.zoom)
+            pinch = start
+            park.panBy(toMap((a.positionChange() + b.positionChange()) / 2f))
+            park.zoomTo(start.zoom * spread / start.spread, toMap((a.position + b.position) / 2f))
+        }
+        changes.forEach { it.consume() }
     }
+    // 확대·축소 뒤에는 손가락을 떼는 순간의 작은 움직임에 맵이 미끄러지지 않게 한다
+    if (hasPinched) return
     val velocity = tracker.calculateVelocity()
-    onPan(Offset(velocity.x, velocity.y), true)
+    park.fling(toMap(Offset(velocity.x, velocity.y)))
 }
 
 /** 동물 위에서 손가락을 문지른 거리가 [RUB_DISTANCE_DP]를 넘을 때마다 [onRub]을 부른다. */

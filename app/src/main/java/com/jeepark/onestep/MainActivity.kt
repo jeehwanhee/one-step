@@ -20,7 +20,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -107,11 +109,14 @@ fun MyNavGraph() {
     // 발자취 화면에 있는 상태에서 발자취 버튼을 다시 누르면 탭이 토글된다.
     var footprintsTab by remember { mutableIntStateOf(1) }
 
+    // 메인 화면에서 공원만 크게 보는 중인지. 하단 탭도 함께 숨긴다.
+    var isParkFullScreen by rememberSaveable { mutableStateOf(false) }
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            if (currentRoute in bottomBarRoutes) {
+            if (currentRoute in bottomBarRoutes && !(isParkFullScreen && currentRoute == "main")) {
                 OneStepBottomBar(
                     navController = navController,
                     currentRoute = currentRoute,
@@ -201,6 +206,8 @@ fun MyNavGraph() {
             popExitTransition = { ExitTransition.None }
         ) {
             MainScreen(
+                isFullScreen = isParkFullScreen,
+                onFullScreenChange = { isParkFullScreen = it },
                 onNavigateToSetting = {
                     navController.navigate("setting") {
                         launchSingleTop = true

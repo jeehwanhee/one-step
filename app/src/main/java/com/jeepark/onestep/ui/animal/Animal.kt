@@ -8,7 +8,7 @@ package com.jeepark.onestep.ui.animal
  * @param zone 공원에서 돌아다니고 놓일 수 있는 곳.
  * @param walkSpeed 공원에서 움직이는 빠르기(1초에 가는 맵 거리, dp).
  * @param spriteFacesRight 스프라이트 원본이 오른쪽을 보고 있는지. 반대쪽으로 갈 때 좌우로 뒤집어 그린다.
- * @param messages 말을 걸었을 때 나오는 대사 중 하나가 무작위로 뽑힌다.
+ * @param messages 눌렀을 때 말풍선으로 나오는 대사 중 하나가 무작위로 뽑힌다.
  * @param petLines 쓰다듬었을 때의 대사.
  * @param snackLines 간식을 줬을 때의 대사.
  */

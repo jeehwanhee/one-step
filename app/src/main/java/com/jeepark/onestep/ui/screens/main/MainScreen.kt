@@ -2,12 +2,14 @@ package com.jeepark.onestep.ui.screens.main
 
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -25,6 +27,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -36,13 +39,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jeepark.onestep.domain.model.Quest
 import com.jeepark.onestep.domain.model.assessmentState
@@ -60,8 +68,10 @@ import com.jeepark.onestep.ui.components.dialogs.QuestVerifyDialog
 import com.jeepark.onestep.ui.park.AnimalCard
 import com.jeepark.onestep.ui.park.AnimalListCard
 import com.jeepark.onestep.ui.park.FindAnimalButton
+import com.jeepark.onestep.ui.park.FullScreenButton
 import com.jeepark.onestep.ui.park.ParkView
 import com.jeepark.onestep.ui.park.ParkViewModel
+import com.jeepark.onestep.ui.park.ZoomButtons
 import com.jeepark.onestep.ui.theme.AmberText
 import com.jeepark.onestep.ui.theme.CreamBackground
 import com.jeepark.onestep.ui.theme.CreamSurface
@@ -76,6 +86,8 @@ fun MainScreen(
     modifier: Modifier = Modifier,
     onNavigateToSetting: () -> Unit,
     onNavigateToInitQuestion: () -> Unit = {},
+    isFullScreen: Boolean = false,
+    onFullScreenChange: (Boolean) -> Unit = {},
 ) {
     val context = LocalContext.current
     val vm: MainViewModel = viewModel(factory = MainViewModel.Factory)
@@ -102,6 +114,12 @@ fun MainScreen(
 
     LaunchedEffect(tier) { park.setAnimals(AnimalRegistry.unlockedAt(tier)) }
 
+    if (isFullScreen) HideSystemBars()
+    // 화면에 들어오거나 전체 화면을 켜고 끌 때는 버튼이 보이는 상태로 시작한다
+    LaunchedEffect(isFullScreen) { park.showControls() }
+
+    // 나중에 등록한 쪽이 먼저 받는다: 카드가 열려 있으면 카드부터 닫고, 그다음 전체 화면을 끝낸다
+    BackHandler(enabled = isFullScreen) { onFullScreenChange(false) }
     BackHandler(enabled = park.isListOpen || park.selectedAnimal != null) { park.closeCards() }
 
     LaunchedEffect(showTierUp) {
@@ -131,7 +149,7 @@ fun MainScreen(
 
         // 헤더(워드마크·설정) 아래에 공원. 헤더 높이는 글꼴 크기에 따라 늘어나고 공원은 그 아래에서 시작한다.
         Column(modifier = Modifier.fillMaxSize()) {
-            Row(
+            if (!isFullScreen) Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 12.dp),
@@ -163,28 +181,45 @@ fun MainScreen(
                 }
             }
 
-            // ===== 공원: 좌우 여백은 버튼(16dp)보다 좁게, 아래는 퀘스트 버튼 영역(PARK_BOTTOM_INSET) 위에서 끝난다 =====
+            // ===== 공원: 좌우 여백은 버튼(16dp)보다 좁게, 아래는 퀘스트 버튼 영역(PARK_BOTTOM_INSET) 위에서 끝난다. 버튼을 숨기면 그 자리까지, 전체 화면이면 끝까지 채운다 =====
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .padding(horizontal = 8.dp)
-                    .padding(bottom = PARK_BOTTOM_INSET)
-                    .clip(ParkShape)
+                    .padding(horizontal = if (isFullScreen) 0.dp else 8.dp)
+                    .padding(
+                        bottom = when {
+                            isFullScreen -> 0.dp
+                            park.areControlsVisible -> PARK_BOTTOM_INSET
+                            else -> 8.dp
+                        }
+                    )
+                    .clip(if (isFullScreen) RectangleShape else ParkShape)
             ) {
                 ParkView(park = park, modifier = Modifier.fillMaxSize())
                 // 퀘스트 카드는 공원 아래쪽을 덮으므로 버튼을 그 위로 올린다
-                val coveredHeight = if (activeQuest != null) questCardHeight - PARK_BOTTOM_INSET else 0.dp
-                FindAnimalButton(
-                    onClick = { park.openList() },
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(end = 12.dp, bottom = coveredHeight.coerceAtLeast(0.dp) + 16.dp)
-                )
+                val coveredHeight =
+                    if (activeQuest != null && !isFullScreen) questCardHeight - PARK_BOTTOM_INSET else 0.dp
+                val controlsBottom = coveredHeight.coerceAtLeast(0.dp) + 16.dp
+                if (park.areControlsVisible) Box(Modifier.fillMaxSize().displayCutoutPadding()) {
+                    FullScreenButton(
+                        isFullScreen = isFullScreen,
+                        onClick = { onFullScreenChange(!isFullScreen) },
+                        modifier = Modifier.align(Alignment.TopStart).padding(12.dp)
+                    )
+                    ZoomButtons(
+                        park = park,
+                        modifier = Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = controlsBottom)
+                    )
+                    FindAnimalButton(
+                        onClick = { park.openList() },
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = controlsBottom)
+                    )
+                }
             }
         }
 
-        // 아래쪽 한 자리: 동물 목록 · 동물 카드 · 퀘스트 카드 · 퀘스트 버튼 중 하나
+        // 아래쪽 한 자리: 동물 목록 · 동물 카드 · 퀘스트 카드 · 퀘스트 버튼 중 하나. 전체 화면이거나 버튼을 숨겼으면 퀘스트도 숨긴다
         val selectedAnimal = park.selectedAnimal
         val quest = activeQuest
         Box(modifier = Modifier.align(Alignment.BottomCenter)) {
@@ -198,6 +233,7 @@ fun MainScreen(
                     animal   = selectedAnimal,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
                 )
+                isFullScreen || !park.areControlsVisible -> Unit
                 quest != null -> Box(
                     Modifier.onSizeChanged { questCardHeight = with(density) { it.height.toDp() } }
                 ) {
@@ -310,6 +346,19 @@ fun MainScreen(
                 }
             )
         }
+    }
+}
+
+/** 화면에 있는 동안 상태 표시줄과 내비게이션 바를 숨긴다. 화면 끝을 쓸면 잠시 나타난다. */
+@Composable
+private fun HideSystemBars() {
+    val view = LocalView.current
+    val window = LocalActivity.current?.window ?: return
+    DisposableEffect(window, view) {
+        val controller = WindowCompat.getInsetsController(window, view)
+        controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        controller.hide(WindowInsetsCompat.Type.systemBars())
+        onDispose { controller.show(WindowInsetsCompat.Type.systemBars()) }
     }
 }
 
