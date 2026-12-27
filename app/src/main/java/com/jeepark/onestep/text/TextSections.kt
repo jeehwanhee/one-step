@@ -23,6 +23,12 @@ internal class TextSection(
         requireNotNull(entries[key]?.takeIf { it.isNotEmpty() }) { "$location: '$key'이(가) 없습니다" }
 
     fun line(key: String): String = lines(key).single()
+
+    /** [key]에 적힌 글을 [convert]로 바꾼 값. 바꿀 수 없으면 [expected]처럼 적으라고 알려 주는 예외를 던진다. */
+    fun <T : Any> value(key: String, expected: String, convert: (String) -> T?): T {
+        val line = line(key)
+        return requireNotNull(convert(line)) { "$location: '$key'에 적을 수 있는 값은 [$expected]입니다 → $line" }
+    }
 }
 
 /** 앱에 들어 있는 [fileName]을 읽는다. Context 없이 읽으므로 단위 테스트에서도 같은 파일을 쓴다. */

@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -41,7 +40,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
@@ -53,7 +51,7 @@ import com.jeepark.onestep.domain.rules.EXPAMOUNT
 import com.jeepark.onestep.domain.rules.MAX_TIER
 import com.jeepark.onestep.ui.animal.Animal
 import com.jeepark.onestep.ui.animal.AnimalRegistry
-import com.jeepark.onestep.ui.animal.PixelAnimalRenderer
+import com.jeepark.onestep.ui.animal.AnimalImage
 import com.jeepark.onestep.ui.animal.findAnimalUnlockDate
 import com.jeepark.onestep.ui.components.flatShadow
 import com.jeepark.onestep.ui.theme.AmberText
@@ -315,11 +313,7 @@ private fun AnimalCard(animal: Animal, unlocked: Boolean, selected: Boolean, onC
                     contentAlignment  = Alignment.Center
                 ) {
                     if (unlocked) {
-                        Canvas(modifier = Modifier.fillMaxSize()) {
-                            with(PixelAnimalRenderer) {
-                                drawSpriteInBox(animal.sprite, Offset.Zero, size.width)
-                            }
-                        }
+                        AnimalImage(animal, Modifier.fillMaxSize())
                     } else {
                         Icon(
                             imageVector = Icons.Outlined.Lock,

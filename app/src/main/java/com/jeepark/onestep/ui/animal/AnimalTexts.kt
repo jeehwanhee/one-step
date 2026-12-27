@@ -1,31 +1,46 @@
 package com.jeepark.onestep.ui.animal
 
+import com.jeepark.onestep.domain.rules.MAX_TIER
 import com.jeepark.onestep.text.parseTextSections
 import com.jeepark.onestep.text.readTextFile
 
-/** 동물 한 마리의 이름·대사·소개. 내용은 `src/main/resources/animal_texts.txt`에 있다. */
-data class AnimalTexts(
-    val name: String,
-    val messages: List<String>,
-    val petLines: List<String>,
-    val snackLines: List<String>,
-    val profile: AnimalProfile,
-)
+// 동물의 이름·대사·사는 곳 등은 모두 src/main/resources/animal_texts.txt에 있다.
 
 private const val ANIMAL_TEXT_FILE = "animal_texts.txt"
 
-/** 앱에 들어 있는 글 파일을 읽는다. 결과는 동물 id별. */
-internal fun loadAnimalTexts(): Map<String, AnimalTexts> = parseAnimalTexts(readTextFile(ANIMAL_TEXT_FILE))
+/** 그림 파일 이름과 저장 데이터에 쓰이므로 영어 소문자·숫자·밑줄만 받는다. */
+private val ID_PATTERN = Regex("[a-z][a-z0-9_]*")
 
-internal fun parseAnimalTexts(text: String): Map<String, AnimalTexts> =
+private val ZONES = mapOf(
+    "땅" to AnimalZone.LAND,
+    "바다" to AnimalZone.SEA,
+    "하늘" to AnimalZone.SKY,
+    "땅과 연못" to AnimalZone.LAND_AND_POND,
+)
+
+/** 앱에 들어 있는 파일에서 모든 동물을 읽는다. */
+internal fun loadAnimals(): List<Animal> = parseAnimals(readTextFile(ANIMAL_TEXT_FILE), ::loadAnimalSprite)
+
+/** @param spriteOf 동물 id에 맞는 그림을 돌려준다. */
+internal fun parseAnimals(text: String, spriteOf: (String) -> PixelSprite): List<Animal> =
     parseTextSections(
         fileName = ANIMAL_TEXT_FILE,
         text = text,
-        singleKeys = setOf("이름", "성격", "좋아하는 것", "사는 곳"),
+        singleKeys = setOf("이름", "해금 레벨", "사는 곳 종류", "빠르기", "성격", "좋아하는 것", "사는 곳"),
         listKeys = setOf("말 걸기", "쓰다듬기", "간식 주기"),
-    ).mapValues { (_, section) ->
-        AnimalTexts(
+    ).map { (id, section) ->
+        require(ID_PATTERN.matches(id)) { "$ANIMAL_TEXT_FILE [$id]: 영어 소문자, 숫자, 밑줄로 적어야 합니다" }
+        Animal(
+            id = id,
             name = section.line("이름"),
+            unlockTier = section.value("해금 레벨", "0부터 ${MAX_TIER}까지의 숫자") { line ->
+                line.toIntOrNull()?.takeIf { it in 0..MAX_TIER }
+            },
+            sprite = spriteOf(id),
+            zone = section.value("사는 곳 종류", ZONES.keys.joinToString(" / ")) { ZONES[it] },
+            walkSpeed = section.value("빠르기", "0보다 큰 숫자") { line ->
+                line.toFloatOrNull()?.takeIf { it > 0f && it.isFinite() }
+            },
             messages = section.lines("말 걸기"),
             petLines = section.lines("쓰다듬기"),
             snackLines = section.lines("간식 주기"),

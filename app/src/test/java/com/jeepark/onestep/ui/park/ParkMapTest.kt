@@ -15,9 +15,18 @@ class ParkMapTest {
 
     @Test
     fun `등록된 모든 동물은 자기가 살 수 있는 곳에서 시작한다`() {
-        assertEquals(AnimalRegistry.all.map { it.id }.toSet(), ParkMap.HOME_SPOTS.keys)
-        AnimalRegistry.all.forEach { animal ->
-            assertTrue(animal.name, ParkMap.canStand(animal.zone, ParkMap.HOME_SPOTS.getValue(animal.id)))
+        val park = ParkState().apply { setAnimals(AnimalRegistry.all) }
+        park.residents.forEach { assertTrue(it.id, ParkMap.canStand(it.animal.zone, it.position)) }
+    }
+
+    @Test
+    fun `좋은 자리가 다 차도 새 동물은 다른 동물과 떨어져서 선다`() {
+        for (zone in AnimalZone.entries) {
+            val spots = (1..12).fold(emptyList<MapPoint>()) { taken, _ -> taken + ParkMap.homeSpot(zone, taken) }
+            spots.forEachIndexed { i, spot ->
+                assertTrue("$zone $spot", ParkMap.canStand(zone, spot))
+                spots.drop(i + 1).forEach { assertTrue("$zone $spot $it", spot.distanceTo(it) >= 100f) }
+            }
         }
     }
 

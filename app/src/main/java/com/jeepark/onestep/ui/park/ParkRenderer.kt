@@ -16,11 +16,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import com.jeepark.onestep.ui.animal.AnimalZone
-import com.jeepark.onestep.ui.animal.PixelSprite
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -34,19 +32,10 @@ internal class ParkImages(val time: ParkTime) {
     val tree: ImageBitmap = paintTree(time).toImage()
     val bench: ImageBitmap = paintBench(time).toImage()
     val animalFilter: ColorFilter = ColorFilter.tint(time.animalTint, BlendMode.Modulate)
-    private val sprites = mutableMapOf<String, ImageBitmap>()
-
-    fun sprite(resident: ParkResident): ImageBitmap =
-        sprites.getOrPut(resident.id) { resident.animal.sprite.toImage() }
 }
 
 private fun PixelGrid.toImage(): ImageBitmap =
     Bitmap.createBitmap(pixels, columns, rows, Bitmap.Config.ARGB_8888).asImageBitmap()
-
-private fun PixelSprite.toImage(): ImageBitmap {
-    val argb = IntArray(width * height) { i -> colors.getOrElse(pixels[i / width][i % width]) { Color.Transparent }.toArgb() }
-    return Bitmap.createBitmap(argb, width, height, Bitmap.Config.ARGB_8888).asImageBitmap()
-}
 
 /** 보이는 부분만 그린다. [clock]은 숨쉬기·물결에 쓰는 흐른 시간(초). */
 internal fun DrawScope.drawPark(images: ParkImages, park: ParkState, viewport: ParkViewport, scale: Float, clock: Float) {
@@ -130,15 +119,16 @@ private fun DrawScope.drawResident(images: ParkImages, resident: ParkResident, s
     val foot = Offset(resident.position.x * scale, resident.position.y * scale)
     drawGroundMark(resident, foot, pose.lift, scale)
 
-    val sprite = images.sprite(resident)
+    val sprite = resident.animal.sprite
     val width = sprite.width * SPRITE_PIXEL * scale
     val height = sprite.height * SPRITE_PIXEL * scale
     val body = Offset(foot.x, foot.y - pose.lift * scale)
-    val mirror = if (resident.facesRight == resident.animal.spriteFacesRight) 1f else -1f
+    // 스프라이트 원본은 모두 왼쪽을 본다
+    val mirror = if (resident.facesRight) -1f else 1f
     rotate(pose.tilt, pivot = body) {
         scale(pose.scaleX * mirror, pose.scaleY, pivot = body) {
             drawImage(
-                image = sprite,
+                image = sprite.image,
                 dstOffset = IntOffset((body.x - width / 2).roundToInt(), (body.y - resident.height * scale).roundToInt()),
                 dstSize = IntSize(width.roundToInt(), height.roundToInt()),
                 colorFilter = images.animalFilter,

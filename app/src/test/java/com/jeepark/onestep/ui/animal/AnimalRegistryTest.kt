@@ -2,8 +2,10 @@ package com.jeepark.onestep.ui.animal
 
 import com.jeepark.onestep.domain.rules.MAX_TIER
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class AnimalRegistryTest {
 
@@ -12,11 +14,17 @@ class AnimalRegistryTest {
     // ===== 식별자 =====
 
     @Test
-    fun `동물의 id는 기존 순서 그대로다`() {
-        assertEquals(
-            listOf("chick", "turtle", "cat", "dog", "bluebird", "bear", "horse", "dolphin"),
-            all.map { it.id },
-        )
+    fun `코드가 콕 집어 쓰는 동물은 모두 있고 병아리는 처음부터 만난다`() {
+        listOf(AnimalIds.CHICK, AnimalIds.TURTLE, AnimalIds.CAT, AnimalIds.DOLPHIN).forEach { id ->
+            assertNotNull(id, AnimalRegistry.get(id))
+        }
+        assertEquals(0, AnimalRegistry.get(AnimalIds.CHICK)?.unlockTier)
+    }
+
+    @Test
+    fun `그림 파일과 글 파일의 동물이 서로 맞는다`() {
+        val drawn = File("src/main/resources/animals").list().orEmpty().toSet()
+        assertEquals(all.map { "${it.id}.png" }.toSet(), drawn)
     }
 
     // ===== 해금 =====

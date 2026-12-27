@@ -1,6 +1,5 @@
 package com.jeepark.onestep.ui.park
 
-import com.jeepark.onestep.ui.animal.AnimalIds
 import com.jeepark.onestep.ui.animal.AnimalZone
 import kotlin.math.PI
 import kotlin.math.cos
@@ -79,17 +78,26 @@ internal object ParkMap {
         MapEllipse(MapPoint(130f, 2026f), 96f, 48f),
     )
 
-    /** 앱을 켰을 때 동물이 서 있는 자리. 등록된 모든 동물이 있어야 한다. */
-    val HOME_SPOTS: Map<String, MapPoint> = mapOf(
-        AnimalIds.CHICK to MapPoint(675f, 908f),
-        AnimalIds.TURTLE to MapPoint(395f, 1278f),
-        AnimalIds.CAT to MapPoint(537f, 980f),
-        AnimalIds.DOG to MapPoint(560f, 820f),
-        AnimalIds.BLUEBIRD to MapPoint(600f, 620f),
-        AnimalIds.BEAR to MapPoint(840f, 840f),
-        AnimalIds.HORSE to MapPoint(300f, 800f),
-        AnimalIds.DOLPHIN to MapPoint(640f, 1880f),
+    /** 새로 온 동물이 먼저 서는 좋은 자리. 앞에 있는 곳부터 쓴다. */
+    private val HOME_SPOTS: List<MapPoint> = listOf(
+        MapPoint(675f, 908f), MapPoint(395f, 1278f), MapPoint(537f, 980f), MapPoint(560f, 820f),
+        MapPoint(600f, 620f), MapPoint(840f, 840f), MapPoint(300f, 800f), MapPoint(640f, 1880f),
     )
+
+    /**
+     * 새로 온 [zone] 동물이 설 자리. [taken]은 이미 있는 동물들의 자리다.
+     * [HOME_SPOTS]에 빈 곳이 없으면 다른 동물들과 가장 멀리 떨어진 곳을 고른다.
+     */
+    fun homeSpot(zone: AnimalZone, taken: List<MapPoint>): MapPoint {
+        fun room(point: MapPoint): Float = taken.minOfOrNull { it.distanceTo(point) } ?: Float.MAX_VALUE
+        return HOME_SPOTS.firstOrNull { canStand(zone, it) && room(it) >= HOME_SPACING }
+            ?: standableGrid(zone).maxBy(::room)
+    }
+
+    private fun standableGrid(zone: AnimalZone): List<MapPoint> =
+        (0..(HEIGHT / GRID_STEP).toInt()).flatMap { row ->
+            (0..(WIDTH / GRID_STEP).toInt()).map { column -> MapPoint(column * GRID_STEP, row * GRID_STEP) }
+        }.filter { canStand(zone, it) }
 
     /** [zone]에 사는 동물이 [point]에 서 있을 수 있는지. */
     fun canStand(zone: AnimalZone, point: MapPoint): Boolean {
@@ -141,6 +149,8 @@ internal object ParkMap {
 
     private fun prop(x: Int, y: Int, scale: Float = 1f) = MapProp(MapPoint(x.toFloat(), y.toFloat()), scale)
 
+    private const val HOME_SPACING = 100f
+    private const val GRID_STEP = 40f
     private const val PATH_CHECK_STEP = 8f
     private const val SEARCH_STEP = 8f
     private const val SEARCH_DIRECTIONS = 48

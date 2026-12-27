@@ -60,7 +60,12 @@ class ParkState(private val random: Random = Random.Default) {
     /** 공원에 나올 동물을 정한다. 이미 있던 동물은 자리를 지키고, 새 동물이 오면 그쪽을 비춘다. */
     fun setAnimals(animals: List<Animal>) {
         val existing = residents.associateBy { it.id }
-        residents = animals.map { existing[it.id] ?: it.arrive() }
+        val staying = animals.mapNotNull { existing[it.id] }
+        val arrived = animals.filter { it.id !in existing }.fold(emptyList<ParkResident>()) { placed, animal ->
+            placed + animal.arrive(taken = (staying + placed).map { it.position })
+        }
+        val present = (staying + arrived).associateBy { it.id }
+        residents = animals.map { present.getValue(it.id) }
         if (animals.none { it.id == selectedAnimal?.id }) selectedAnimal = null
         if (animals.none { it.id == heldId }) heldId = null
 
@@ -284,16 +289,15 @@ class ParkState(private val random: Random = Random.Default) {
         residents = residents.map { if (it.id == id) change(it) else it }
     }
 
-    private fun Animal.arrive() = ParkResident(
+    private fun Animal.arrive(taken: List<MapPoint>) = ParkResident(
         animal = this,
-        position = ParkMap.HOME_SPOTS[id] ?: ParkMap.nearestStandable(zone, MAP_CENTER),
+        position = ParkMap.homeSpot(zone, taken),
         facesRight = random.nextBoolean(),
         action = idle(random),
     )
 
     private companion object {
         val STILL = MapPoint(0f, 0f)
-        val MAP_CENTER = MapPoint(ParkMap.WIDTH / 2, ParkMap.HEIGHT / 2)
         const val CAMERA_EASE = 7f
         const val FLING_FRICTION = 7f
         val ZOOM_LEVELS = listOf(0.5f, 0.75f, 1f, 1.5f, 2f)

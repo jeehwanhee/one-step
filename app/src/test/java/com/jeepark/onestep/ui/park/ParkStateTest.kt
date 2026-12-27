@@ -20,6 +20,12 @@ class ParkStateTest {
         setAnimals(AnimalRegistry.unlockedAt(tier))
     }
 
+    /** 병아리 한 마리만 있는 공원. */
+    private fun chickPark() = ParkState(Random(1)).apply {
+        resize(view)
+        setAnimals(listOf(AnimalRegistry.get(AnimalIds.CHICK)!!))
+    }
+
     private fun ParkState.resident(id: String) = residents.first { it.id == id }
     private fun ParkState.onScreen(id: String) = resident(id).position - camera
     private fun ParkState.run(seconds: Float) = repeat((seconds * 30).toInt()) { tick(1 / 30f) }
@@ -43,7 +49,7 @@ class ParkStateTest {
 
     @Test
     fun `알맞은 곳에 놓으면 그 자리에 남는다`() {
-        val park = park(tier = 0)
+        val park = chickPark()
         val finger = park.onScreen(AnimalIds.CHICK)
         park.lift(AnimalIds.CHICK, finger)
         val target = MapPoint(600f, 960f)
@@ -70,7 +76,7 @@ class ParkStateTest {
 
     @Test
     fun `들고 있는 동물을 화면 끝으로 가져가면 맵이 따라 움직인다`() {
-        val park = park(tier = 0)
+        val park = chickPark()
         park.lift(AnimalIds.CHICK, park.onScreen(AnimalIds.CHICK))
         val before = park.camera
         park.dragTo(MapPoint(200f, 604f))
@@ -83,7 +89,7 @@ class ParkStateTest {
 
     @Test
     fun `동물을 고르면 멈춰 서고 닫으면 다시 움직인다`() {
-        val park = park(tier = 0)
+        val park = chickPark()
         park.select(AnimalIds.CHICK)
         val spot = park.resident(AnimalIds.CHICK).position
         park.run(20f)
@@ -131,8 +137,8 @@ class ParkStateTest {
     @Test
     fun `처음에는 가장 최근에 만난 동물이 보인다`() {
         val park = park(tier = 2)
-        val cat = park.onScreen(AnimalIds.CAT)
-        assertTrue(cat.x in 0f..view.width && cat.y in 0f..view.height)
+        val newest = park.onScreen(AnimalRegistry.latestUnlocked(2)!!.id)
+        assertTrue(newest.x in 0f..view.width && newest.y in 0f..view.height)
     }
 
     @Test
@@ -144,8 +150,8 @@ class ParkStateTest {
         assertEquals(chick, park.resident(AnimalIds.CHICK).position)
 
         park.run(3f)
-        val dolphin = park.onScreen(AnimalIds.DOLPHIN)
-        assertTrue(dolphin.x in 0f..view.width && dolphin.y in 0f..view.height)
+        val newest = park.onScreen(AnimalRegistry.latestUnlocked(7)!!.id)
+        assertTrue(newest.x in 0f..view.width && newest.y in 0f..view.height)
     }
 
     @Test
@@ -220,7 +226,7 @@ class ParkStateTest {
 
     @Test
     fun `맵은 손가락을 그대로 따라오고 떼면 조금만 미끄러진다`() {
-        val park = park(tier = 0)
+        val park = chickPark()
         val before = park.camera
         park.panBy(MapPoint(-3f, 0f))
         assertEquals(before.x + 3f, park.camera.x, 0.001f)

@@ -1,7 +1,6 @@
 package com.jeepark.onestep.ui.park
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,13 +22,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jeepark.onestep.ui.animal.Animal
-import com.jeepark.onestep.ui.animal.PixelAnimalRenderer
+import com.jeepark.onestep.ui.animal.AnimalImage
 import com.jeepark.onestep.ui.components.FlatCard
 import com.jeepark.onestep.ui.theme.HeadingText
 import com.jeepark.onestep.ui.theme.MutedText
@@ -118,9 +116,7 @@ private fun AnimalRow(resident: ParkResident, onClick: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
         ) {
-            Canvas(Modifier.size(40.dp)) {
-                with(PixelAnimalRenderer) { drawSpriteInBox(resident.animal.sprite, Offset.Zero, size.width) }
-            }
+            AnimalImage(resident.animal, Modifier.size(40.dp))
             Column(Modifier.weight(1f)) {
                 Text(resident.animal.name, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = HeadingText, lineHeight = 22.sp)
                 Text(resident.animal.profile.personality, fontSize = 12.sp, color = MutedText, lineHeight = 18.sp)
