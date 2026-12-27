@@ -6,7 +6,8 @@ package com.jeepark.onestep.ui.animal
  *
  * @param unlockTier 이 티어에 도달하면 해금된다.
  * @param zone 공원에서 돌아다니고 놓일 수 있는 곳.
- * @param walkSpeed 공원에서 움직이는 빠르기(1초에 가는 맵 거리, dp).
+ * @param walkSpeed 공원에서 움직이는 빠르기(1초에 가는 맵 거리, dp). 0이면 스스로 움직이지 않는다.
+ * @param size 공원에서 그리는 크기의 배율. 1이면 다른 동물과 픽셀 크기가 같다.
  * @param messages 눌렀을 때 말풍선으로 나오는 대사 중 하나가 무작위로 뽑힌다.
  * @param petLines 쓰다듬었을 때의 대사.
  * @param snackLines 간식을 줬을 때의 대사.
@@ -18,6 +19,7 @@ data class Animal(
     val sprite: PixelSprite,
     val zone: AnimalZone,
     val walkSpeed: Float,
+    val size: Float = 1f,
     val messages: List<String>,
     val petLines: List<String>,
     val snackLines: List<String>,

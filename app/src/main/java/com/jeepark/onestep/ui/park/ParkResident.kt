@@ -56,9 +56,11 @@ internal data class ParkResident(
     val reaction: Reaction? = null,
 ) {
     val id: String get() = animal.id
-    val width: Float get() = animal.sprite.width * SPRITE_PIXEL
+    /** 그림 한 칸을 그리는 크기(맵 거리, dp). */
+    val pixelSize: Float get() = SPRITE_PIXEL * animal.size
+    val width: Float get() = animal.sprite.width * pixelSize
     /** 발끝까지의 키. 스프라이트 아래쪽 빈 줄은 빼고 잰다. */
-    val height: Float get() = animal.sprite.footRow * SPRITE_PIXEL
+    val height: Float get() = animal.sprite.footRow * pixelSize
     val altitude: Float get() = if (animal.zone == AnimalZone.SKY) FLYING_HEIGHT else 0f
 
     /** 손가락으로 누른 [point]가 이 동물인지. 누르기 쉽게 조금 넓게 본다. */
@@ -99,6 +101,8 @@ internal fun ParkResident.release(random: Random): ParkResident {
 internal fun idle(random: Random) = ResidentAction.Idle(1f + random.nextFloat() * 3f)
 
 private fun ParkResident.chooseNextAction(random: Random): ParkResident {
+    // 스스로 움직이지 않는 동물은 늘 같은 모습으로 앉아 있다
+    if (animal.walkSpeed == 0f) return copy(action = idle(random))
     if (random.nextFloat() < REST_CHANCE) return copy(action = ResidentAction.Resting(3f + random.nextFloat() * 4f))
     repeat(TARGET_ATTEMPTS) {
         val angle = random.nextFloat() * 2 * PI

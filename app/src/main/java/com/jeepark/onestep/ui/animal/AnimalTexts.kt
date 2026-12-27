@@ -26,7 +26,7 @@ internal fun parseAnimals(text: String, spriteOf: (String) -> PixelSprite): List
     parseTextSections(
         fileName = ANIMAL_TEXT_FILE,
         text = text,
-        singleKeys = setOf("이름", "해금 레벨", "사는 곳 종류", "빠르기", "성격", "좋아하는 것", "사는 곳"),
+        singleKeys = setOf("이름", "해금 레벨", "사는 곳 종류", "빠르기", "크기", "성격", "좋아하는 것", "사는 곳"),
         listKeys = setOf("말 걸기", "쓰다듬기", "간식 주기"),
     ).map { (id, section) ->
         require(ID_PATTERN.matches(id)) { "$ANIMAL_TEXT_FILE [$id]: 영어 소문자, 숫자, 밑줄로 적어야 합니다" }
@@ -38,8 +38,11 @@ internal fun parseAnimals(text: String, spriteOf: (String) -> PixelSprite): List
             },
             sprite = spriteOf(id),
             zone = section.value("사는 곳 종류", ZONES.keys.joinToString(" / ")) { ZONES[it] },
-            walkSpeed = section.value("빠르기", "0보다 큰 숫자") { line ->
-                line.toFloatOrNull()?.takeIf { it > 0f && it.isFinite() }
+            walkSpeed = section.value("빠르기", "0 이상의 숫자") { line ->
+                line.toFloatOrNull()?.takeIf { it >= 0f && it.isFinite() }
+            },
+            size = if ("크기" !in section) 1f else section.value("크기", "10부터 200까지의 숫자") { line ->
+                line.toIntOrNull()?.takeIf { it in 10..200 }?.let { it / 100f }
             },
             messages = section.lines("말 걸기"),
             petLines = section.lines("쓰다듬기"),

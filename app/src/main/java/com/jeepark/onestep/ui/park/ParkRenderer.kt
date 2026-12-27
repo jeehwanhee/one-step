@@ -120,8 +120,8 @@ private fun DrawScope.drawResident(images: ParkImages, resident: ParkResident, s
     drawGroundMark(resident, foot, pose.lift, scale)
 
     val sprite = resident.animal.sprite
-    val width = sprite.width * SPRITE_PIXEL * scale
-    val height = sprite.height * SPRITE_PIXEL * scale
+    val width = sprite.width * resident.pixelSize * scale
+    val height = sprite.height * resident.pixelSize * scale
     val body = Offset(foot.x, foot.y - pose.lift * scale)
     // 스프라이트 원본은 모두 왼쪽을 본다
     val mirror = if (resident.facesRight) -1f else 1f
@@ -141,7 +141,7 @@ private fun DrawScope.drawResident(images: ParkImages, resident: ParkResident, s
 
 /** 땅에서는 그림자, 물에서는 물결. 높이 뜰수록 작아진다. */
 private fun DrawScope.drawGroundMark(resident: ParkResident, foot: Offset, lift: Float, scale: Float) {
-    val shrink = (1f - lift / 110f).coerceIn(0.45f, 1f)
+    val shrink = (1f - lift / 110f).coerceIn(0.45f, 1f) * resident.animal.size
     val size = Size(56f * shrink * scale, 12f * shrink * scale)
     val topLeft = Offset(foot.x - size.width / 2, foot.y - size.height / 2)
     val isInWater = ParkMap.canStand(AnimalZone.SEA, resident.position) || ParkMap.pond.contains(resident.position)

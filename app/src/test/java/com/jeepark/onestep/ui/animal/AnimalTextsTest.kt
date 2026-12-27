@@ -52,6 +52,13 @@ class AnimalTextsTest {
     }
 
     @Test
+    fun `크기는 퍼센트로 적고 적지 않으면 원래 크기다`() {
+        assertEquals(1f, parse(sample).single().size)
+        assertEquals(0.75f, parse(sample.replace("빠르기: 34", "빠르기: 34\n크기: 75")).single().size)
+        assertTrue(errorOf(sample.replace("빠르기: 34", "빠르기: 34\n크기: 0")).contains("10부터 200까지"))
+    }
+
+    @Test
     fun `메모장으로 저장한 파일도 똑같이 읽는다`() {
         val savedByNotepad = "\uFEFF" + sample.replace("\n", "\r\n")
         assertEquals(parse(sample), parse(savedByNotepad))
@@ -69,7 +76,7 @@ class AnimalTextsTest {
     fun `알 수 없는 값은 어떻게 적어야 하는지 알려 준다`() {
         assertTrue(errorOf(sample.replace("땅과 연못", "숲")).contains("땅 / 바다 / 하늘 / 땅과 연못"))
         assertTrue(errorOf(sample.replace("해금 레벨: 0", "해금 레벨: 8")).contains("0부터 7까지"))
-        assertTrue(errorOf(sample.replace("빠르기: 34", "빠르기: 0")).contains("0보다 큰 숫자"))
+        assertTrue(errorOf(sample.replace("빠르기: 34", "빠르기: -1")).contains("0 이상의 숫자"))
         assertTrue(errorOf(sample.replace("[chick]", "[병아리]")).contains("영어 소문자"))
     }
 

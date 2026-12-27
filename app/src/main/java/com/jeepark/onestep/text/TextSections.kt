@@ -24,6 +24,8 @@ internal class TextSection(
 
     fun line(key: String): String = lines(key).single()
 
+    operator fun contains(key: String): Boolean = key in entries
+
     /** [key]에 적힌 글을 [convert]로 바꾼 값. 바꿀 수 없으면 [expected]처럼 적으라고 알려 주는 예외를 던진다. */
     fun <T : Any> value(key: String, expected: String, convert: (String) -> T?): T {
         val line = line(key)

@@ -42,7 +42,45 @@ class ParkStateTest {
             park.residents.forEach { assertTrue("${it.id} ${it.position}", ParkMap.canStand(it.animal.zone, it.position)) }
         }
 
-        park.residents.zip(start).forEach { (resident, from) -> assertNotEquals(resident.id, from, resident.position) }
+        park.residents.zip(start).filter { (resident, _) -> resident.animal.walkSpeed > 0f }
+            .forEach { (resident, from) -> assertNotEquals(resident.id, from, resident.position) }
+    }
+
+    @Test
+    fun `크기를 줄인 동물은 누르는 범위도 함께 줄어든다`() {
+        val chick = AnimalRegistry.get(AnimalIds.CHICK)!!
+        val normal = ParkResident(chick, MapPoint(600f, 960f), true, ResidentAction.Held)
+        val small = normal.copy(animal = chick.copy(size = 0.75f))
+        assertEquals(normal.width * 0.75f, small.width, 0.01f)
+        assertEquals(normal.height * 0.75f, small.height, 0.01f)
+
+        val head = MapPoint(600f, 960f - normal.height)
+        assertTrue(normal.isHitBy(head))
+        assertFalse(small.isHitBy(head))
+    }
+
+    @Test
+    fun `빠르기가 0인 동물은 제자리에 있다가 옮겨 주면 그곳에 머문다`() {
+        val still = AnimalRegistry.get(AnimalIds.CHICK)!!.copy(walkSpeed = 0f)
+        val park = ParkState(Random(1)).apply {
+            resize(view)
+            setAnimals(listOf(still))
+        }
+        val home = park.resident(still.id).position
+        park.run(120f)
+        assertEquals(home, park.resident(still.id).position)
+
+        park.lift(still.id, park.onScreen(still.id))
+        park.dragTo(MapPoint(600f, 960f) - park.camera)
+        park.tick(1 / 60f)
+        park.drop()
+        val moved = park.resident(still.id).position
+        assertNotEquals(home, moved)
+        repeat(30 * 120) {
+            park.tick(1 / 30f)
+            assertTrue(park.resident(still.id).action is ResidentAction.Idle)
+        }
+        assertEquals(moved, park.resident(still.id).position)
     }
 
     // ===== 옮기기 =====
@@ -209,7 +247,7 @@ class ParkStateTest {
 
     @Test
     fun `전체 화면으로 바꿔도 보던 곳이 가운데에 남는다`() {
-        val park = park(tier = 2)
+        val park = chickPark()
         fun center() = park.camera + MapPoint(park.viewport!!.width / 2, park.viewport!!.height / 2)
         val before = center()
         park.resize(ParkViewport(412f, 900f))
@@ -218,7 +256,7 @@ class ParkStateTest {
 
     @Test
     fun `아래쪽만 늘어나면 맵이 제자리에 있다`() {
-        val park = park(tier = 2)
+        val park = chickPark()
         val before = park.camera
         park.resize(ParkViewport(view.width, view.height + 88f))
         assertEquals(before, park.camera)
