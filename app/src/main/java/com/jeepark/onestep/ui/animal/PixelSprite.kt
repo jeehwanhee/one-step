@@ -11,7 +11,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
 
-/** 동물 그림 한 장. 크기의 단위는 그림의 픽셀 한 칸이다. */
+/** 픽셀 그림 한 장. 크기의 단위는 그림의 픽셀 한 칸이다. */
 class PixelSprite(private val bitmap: Bitmap) {
     val width: Int = bitmap.width
     val height: Int = bitmap.height
@@ -31,8 +31,10 @@ private fun Bitmap.lastDrawnRow(): Int {
 private const val ALPHA_SHIFT = 24
 
 /** `src/main/resources/animals/<id>.png`를 읽는다. */
-internal fun loadAnimalSprite(id: String): PixelSprite {
-    val file = "animals/$id.png"
+internal fun loadAnimalSprite(id: String): PixelSprite = loadSprite("animals/$id.png")
+
+/** `src/main/resources/`의 [file]을 읽는다. */
+internal fun loadSprite(file: String): PixelSprite {
     val bytes = checkNotNull(PixelSprite::class.java.getResourceAsStream("/$file")) { "$file 그림이 없습니다" }
         .use { it.readBytes() }
     return PixelSprite(checkNotNull(BitmapFactory.decodeByteArray(bytes, 0, bytes.size)) { "$file 은 읽을 수 없는 그림입니다" })
@@ -40,7 +42,11 @@ internal fun loadAnimalSprite(id: String): PixelSprite {
 
 /** 동물 그림을 비율을 유지하며 가운데에 그린다. 픽셀이 뭉개지지 않게 늘린다. */
 @Composable
-fun AnimalImage(animal: Animal, modifier: Modifier = Modifier) {
-    val painter = remember(animal) { BitmapPainter(animal.sprite.image, filterQuality = FilterQuality.None) }
+fun AnimalImage(animal: Animal, modifier: Modifier = Modifier) = SpriteImage(animal.sprite, modifier)
+
+/** 픽셀 그림을 비율을 유지하며 가운데에 그린다. */
+@Composable
+fun SpriteImage(sprite: PixelSprite, modifier: Modifier = Modifier) {
+    val painter = remember(sprite) { BitmapPainter(sprite.image, filterQuality = FilterQuality.None) }
     Image(painter = painter, contentDescription = null, modifier = modifier)
 }
