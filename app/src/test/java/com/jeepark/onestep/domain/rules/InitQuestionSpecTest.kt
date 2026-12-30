@@ -15,4 +15,12 @@ class InitQuestionSpecTest {
             questions,
         )
     }
+
+    @Test
+    fun `고르는 문항은 활동 시간대뿐이고 선택지가 입력 범위와 딱 맞는다`() {
+        val withChoices = INIT_QUESTIONS.filter { it.choices.isNotEmpty() }
+
+        assertEquals(listOf(INIT_QUESTIONS.last()), withChoices)
+        withChoices.forEach { assertEquals((it.min..it.max).count(), it.choices.size) }
+    }
 }

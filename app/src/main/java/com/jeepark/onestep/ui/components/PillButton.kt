@@ -56,7 +56,23 @@ fun PrimaryPillButton(
     }
 }
 
-/** 목업의 "발자취"/"진척도"/"포기" 같은 세컨더리 버튼: 연한 크림 배경 + 얇은 보더. */
+/** 아직 누를 수 없을 때 초록을 흐리게 하는 대신 납작한 회색이 되는 프라이머리 버튼. */
+@Composable
+fun ActionPillButton(text: String, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val minHeight = 52.dp
+    if (enabled) return PrimaryPillButton(text = text, onClick = onClick, modifier = modifier, minHeight = minHeight)
+    Button(
+        onClick = onClick,
+        enabled = false,
+        shape = ButtonShape,
+        colors = ButtonDefaults.buttonColors(disabledContainerColor = SecondaryBorder, disabledContentColor = MutedText),
+        modifier = modifier.fillMaxWidth().defaultMinSize(minHeight = minHeight)
+    ) {
+        Text(text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+/** 목업의 "포기" 같은 세컨더리 버튼: 연한 크림 배경 + 얇은 보더. */
 @Composable
 fun SecondaryPillButton(
     text: String,

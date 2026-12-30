@@ -1,26 +1,26 @@
 package com.jeepark.onestep.ui.screens.signup
 
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.outlined.CheckCircle
@@ -33,7 +33,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
@@ -45,16 +44,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jeepark.onestep.domain.model.Gender
-import com.jeepark.onestep.ui.components.BottomButton
-import com.jeepark.onestep.ui.components.InputWithWarning
-import com.jeepark.onestep.ui.components.SelectButton
+import com.jeepark.onestep.domain.model.LegalLinks
+import com.jeepark.onestep.ui.components.ActionPillButton
+import com.jeepark.onestep.ui.components.ChoiceButton
 import com.jeepark.onestep.ui.components.TextInput
 import com.jeepark.onestep.ui.park.ParkBackground
 import com.jeepark.onestep.ui.theme.CreamBackground
 import com.jeepark.onestep.ui.theme.MutedText
 import com.jeepark.onestep.ui.theme.PrimaryGreen
 import com.jeepark.onestep.ui.theme.SecondaryBorder
-import com.jeepark.onestep.domain.model.LegalLinks
+import com.jeepark.onestep.ui.theme.WarningText
 
 @Composable
 fun SignupScreen(
@@ -125,48 +124,7 @@ fun SignupScreen(
                 }
             }
 
-            // 입력 영역
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 20.dp, start = 28.dp, end = 28.dp),
-                horizontalAlignment = Alignment.Start
-            ) {
-                InputWithWarning(
-                    inputComp = {
-                        TextInput(
-                            placeholder   = "닉네임",
-                            onValueChange = vm::onNicknameChange,
-                            text          = state.nickname,
-                        )
-                    },
-                    warningText = warning
-                )
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                if (state.showAgeField) {
-                    TextInput(
-                        isDigit       = true,
-                        placeholder   = "나이",
-                        onValueChange = vm::onAgeChange,
-                        text          = state.age?.toString() ?: "",
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                if (state.showGenderField) {
-                    SelectButton(
-                        leftText     = "남자",
-                        rightText    = "여자",
-                        leftOnClick  = { vm.onGenderSelected(Gender.MALE) },
-                        rightOnClick = { vm.onGenderSelected(Gender.FEMALE) },
-                        isSelectedLeft = state.gender == Gender.MALE
-                    )
-                }
-
-            }
+            ProfileFields(state, vm, warning)
 
             Spacer(modifier = Modifier.weight(1f))
             Spacer(modifier = Modifier.height(24.dp))
@@ -175,7 +133,7 @@ fun SignupScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 28.dp, end = 28.dp, bottom = 24.dp)
+                    .padding(start = 16.dp, end = 16.dp, bottom = 24.dp)
             ) {
                 // 약관 동의
                 ConsentRow(
@@ -195,16 +153,69 @@ fun SignupScreen(
                 )
                 Spacer(Modifier.height(16.dp))
 
-                BottomButton(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 54.dp),
-                    text    = "프로필 만들기",
-                    onClick = vm::submit,
-                    enabled = state.canSubmit,
+                ActionPillButton(text = "프로필 만들기", enabled = state.canSubmit, onClick = vm::submit)
+            }
+        }
+    }
+}
+
+/** 닉네임 → 나이 → 성별. 앞 칸을 채우면 다음 칸이 나타난다. */
+@Composable
+private fun ProfileFields(state: SignupUiState, vm: SignupViewModel, warning: String) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 24.dp)
+    ) {
+        LabeledField("닉네임") {
+            TextInput(
+                placeholder = "어떻게 불러 드릴까요?",
+                onValueChange = vm::onNicknameChange,
+                text = state.nickname,
+                isError = warning.isNotEmpty(),
+            )
+            if (warning.isNotEmpty()) {
+                Text(
+                    warning,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = WarningText,
+                    modifier = Modifier.padding(start = 4.dp)
                 )
             }
         }
+        if (state.showAgeField) {
+            LabeledField("나이") {
+                TextInput(
+                    isDigit = true,
+                    placeholder = "숫자로 적어 주세요",
+                    unit = "살",
+                    onValueChange = vm::onAgeChange,
+                    text = state.age?.toString() ?: "",
+                )
+            }
+        }
+        if (state.showGenderField) {
+            LabeledField("성별") {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    ChoiceButton("남자", state.gender == Gender.MALE, { vm.onGenderSelected(Gender.MALE) }, Modifier.weight(1f))
+                    ChoiceButton("여자", state.gender == Gender.FEMALE, { vm.onGenderSelected(Gender.FEMALE) }, Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LabeledField(label: String, content: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            label,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium,
+            color = MutedText,
+            modifier = Modifier.padding(start = 4.dp)
+        )
+        content()
     }
 }
 
