@@ -15,9 +15,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import com.jeepark.onestep.domain.model.Pet
 import com.jeepark.onestep.ui.animal.AnimalIds
 import com.jeepark.onestep.ui.animal.AnimalRegistry
 import com.jeepark.onestep.ui.animal.AnimalZone
+import com.jeepark.onestep.ui.animal.Friend
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -41,14 +43,14 @@ class ParkViewTest {
             Box(Modifier.size(396.dp, 700.dp).testTag("screen")) {
                 ParkView(park, Modifier.size(396.dp, 605.dp).testTag("park"))
                 ZoomButtons(park, Modifier.align(Alignment.TopEnd))
-                val selected = park.selectedAnimal
+                val selected = park.selected
                 Box(Modifier.align(Alignment.BottomCenter)) {
-                    if (park.isListOpen) AnimalListCard(park)
+                    if (park.isListOpen) AnimalListCard(park, onChangeMembers = {})
                     else if (selected != null) AnimalCard(park, selected)
                 }
             }
         }
-        compose.runOnUiThread { park.setAnimals(AnimalRegistry.all) }
+        compose.runOnUiThread { park.setFriends(AnimalRegistry.all.map { Friend(Pet(id = it.id, animalId = it.id, name = it.name), it) }) }
         advance(300)
     }
 
@@ -72,17 +74,17 @@ class ParkViewTest {
     fun tappingAnimalOpensCardAndTappingGroundClosesIt() {
         touch { down(bodyOf(AnimalIds.DOLPHIN)); up() }
         advance(100)
-        assertEquals(AnimalIds.DOLPHIN, park.selectedAnimal?.id)
+        assertEquals(AnimalIds.DOLPHIN, park.selected?.id)
         advance(900)
         compose.onNodeWithText(park.speech!!.text).assertIsDisplayed()
         compose.onNodeWithText("말 걸기").assertDoesNotExist()
         compose.onNodeWithText("간식 주기").assertIsDisplayed().performClick()
         advance(100)
-        assertTrue(park.line in park.selectedAnimal!!.snackLines)
+        assertTrue(park.line in park.selected!!.animal.snackLines)
 
         touch { down(Offset(20f, height * 0.6f)); up() }
         advance(100)
-        assertEquals(null, park.selectedAnimal)
+        assertEquals(null, park.selected)
         assertTrue(park.areControlsVisible)
 
         touch { down(Offset(20f, height * 0.6f)); up() }
@@ -135,7 +137,7 @@ class ParkViewTest {
         advance(100)
         compose.onNodeWithText(resident(AnimalIds.CHICK).animal.name).performClick()
         advance(2000)
-        assertEquals(AnimalIds.CHICK, park.selectedAnimal?.id)
+        assertEquals(AnimalIds.CHICK, park.selected?.id)
         val chick = resident(AnimalIds.CHICK).position - park.camera
         assertTrue(chick.x in 0f..396f && chick.y in 0f..605f)
     }
@@ -166,6 +168,6 @@ class ParkViewTest {
         advance(100)
         // 간격은 두 번째 손가락이 닿은 다음 움직임부터 잰다: 0.24 → 0.40
         assertEquals(0.40f / 0.24f, park.zoom, 0.07f)
-        assertEquals(null, park.selectedAnimal)
+        assertEquals(null, park.selected)
     }
 }

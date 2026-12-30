@@ -13,27 +13,30 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.jeepark.onestep.ui.animal.Animal
+import com.jeepark.onestep.domain.rules.QuestDate
 import com.jeepark.onestep.ui.animal.AnimalImage
+import com.jeepark.onestep.ui.animal.Friend
 import com.jeepark.onestep.ui.components.FlatCard
 import com.jeepark.onestep.ui.theme.HeadingText
 import com.jeepark.onestep.ui.theme.MutedText
 import com.jeepark.onestep.ui.theme.SecondaryBackground
 
-/** 진척도 화면에서 선택된 해금 동물의 프로필을 보여주는 카드. */
+/** 친구들 화면에서 고른 동물의 프로필을 보여주는 카드. */
 @Composable
 fun AnimalProfileCard(
-    animal: Animal,
-    metDateLabel: String,
+    friend: Friend,
     modifier: Modifier = Modifier
 ) {
+    val animal = friend.animal
     val profile = animal.profile
+    val metDate = remember(friend.pet.metAt) { QuestDate.formatDay(QuestDate.dayOf(friend.pet.metAt)) }
     val quote = animal.messages.firstOrNull() ?: ""
 
     FlatCard(modifier = modifier.fillMaxWidth(), cornerRadius = 26.dp) {
@@ -44,13 +47,13 @@ fun AnimalProfileCard(
                 Box(modifier = Modifier.width(14.dp))
                 Column {
                     Text(
-                        text = animal.name,
+                        text = friend.name,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
                         color = HeadingText
                     )
                     Text(
-                        text = "처음 만난 날 · $metDateLabel",
+                        text = "${animal.name} · 처음 만난 날 $metDate",
                         fontSize = 11.sp,
                         color = MutedText,
                         modifier = Modifier.padding(top = 2.dp)

@@ -2,6 +2,7 @@ package com.jeepark.onestep.ui.park
 
 import com.jeepark.onestep.ui.animal.Animal
 import com.jeepark.onestep.ui.animal.AnimalZone
+import com.jeepark.onestep.ui.animal.Friend
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -49,13 +50,14 @@ internal data class Speech(val text: String, val elapsed: Float = 0f) {
 }
 
 internal data class ParkResident(
-    val animal: Animal,
+    val friend: Friend,
     val position: MapPoint,
     val facesRight: Boolean,
     val action: ResidentAction,
     val reaction: Reaction? = null,
 ) {
-    val id: String get() = animal.id
+    val id: String get() = friend.id
+    val animal: Animal get() = friend.animal
     /** 그림 한 칸을 그리는 크기(맵 거리, dp). */
     val pixelSize: Float get() = SPRITE_PIXEL * animal.size
     val width: Float get() = animal.sprite.width * pixelSize

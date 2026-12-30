@@ -57,7 +57,7 @@ fun StatsColumn(
             value = if (startDate.isNotEmpty()) "$startDate (D+$dday)" else "-"
         )
 
-        StatRow(label = "총 획득 경험치", value = "${totalExp} XP")
+        StatRow(label = "지금까지 모은 발자국", value = "${totalExp}개")
         StatRow(label = "완료한 퀘스트", value = "${completedCount}개")
         StatRow(
             label = "평균 난이도",

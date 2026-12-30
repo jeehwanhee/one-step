@@ -9,8 +9,8 @@ import com.jeepark.onestep.data.repository.UserRepository
 import com.jeepark.onestep.domain.model.PrevQuest
 import com.jeepark.onestep.domain.model.User
 import com.jeepark.onestep.oneStepApp
-import com.jeepark.onestep.ui.animal.Animal
-import com.jeepark.onestep.ui.animal.AnimalRegistry
+import com.jeepark.onestep.ui.animal.Friend
+import com.jeepark.onestep.ui.animal.friends
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -28,8 +28,9 @@ class CollectionViewModel(
     private val _completedQuests = MutableStateFlow<List<PrevQuest>>(emptyList())
     val completedQuests: StateFlow<List<PrevQuest>> = _completedQuests.asStateFlow()
 
-    private val _unlockedAnimals = MutableStateFlow<List<Animal>>(emptyList())
-    val unlockedAnimals: StateFlow<List<Animal>> = _unlockedAnimals.asStateFlow()
+    /** 만난 순서대로. */
+    private val _friends = MutableStateFlow<List<Friend>>(emptyList())
+    val friends: StateFlow<List<Friend>> = _friends.asStateFlow()
 
     private val _loadError = MutableStateFlow<String?>(null)
     val loadError: StateFlow<String?> = _loadError.asStateFlow()
@@ -48,12 +49,12 @@ class CollectionViewModel(
             repo.observeUser()
                 .catch { e ->
                     android.util.Log.e("CollectionVM", "사용자 정보 로드 실패", e)
-                    _loadError.value = e.message ?: "정보를 불러오지 못했어요"
+                    _loadError.value = "정보를 불러오지 못했어요"
                 }
                 .collect { user ->
                     _user.value = user
                     _completedQuests.value = user.prevQuests.sortedByDescending { it.doneDate }
-                    _unlockedAnimals.value = AnimalRegistry.unlockedAt(user.tier)
+                    _friends.value = user.friends()
                 }
         }
     }

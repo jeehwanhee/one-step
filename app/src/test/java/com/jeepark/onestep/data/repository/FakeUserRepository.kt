@@ -108,7 +108,8 @@ class FakeUserRepository(
         tier: Int,
         difficultyQueue: List<Double>,
         resultsQueue: List<Int>,
-        prevQuestMap: Map<String, Any>
+        prevQuestMap: Map<String, Any>,
+        earnedPawPrints: Int,
     ): Result<Unit> = write {
         user = user?.let { current ->
             current.copy(
@@ -116,6 +117,7 @@ class FakeUserRepository(
                 tier = tier,
                 difficultyQueue = difficultyQueue,
                 questResultsQueue = resultsQueue,
+                pawPrints = current.pawPrints + earnedPawPrints,
                 prevQuests = current.prevQuests + prevQuestMap.toPrevQuest(),
                 questsSinceAssessment = current.questsSinceAssessment + 1,
             )

@@ -93,6 +93,10 @@ internal fun paintBench(time: ParkTime): PixelGrid =
     rect(0, 28, 112, 10, 0x9A6A38)
 }
 
+/** 꽃 세 송이. */
+internal fun paintFlowers(time: ParkTime): PixelGrid =
+    PixelGrid(48, 36, time.colors).apply { paintFlower(0, 0) }
+
 private fun PixelGrid.paintSkyAndHills(time: ParkTime) {
     rect(0, 0, 1200, 416, 0xB0CCE8)
     when (time) {

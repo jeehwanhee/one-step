@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.jeepark.onestep.data.repository.ActiveQuestStore
 import com.jeepark.onestep.data.repository.AuthRepository
+import com.jeepark.onestep.data.repository.PetRepository
 import com.jeepark.onestep.data.repository.QuestRepository
 import com.jeepark.onestep.data.repository.SettingsRepository
 import com.jeepark.onestep.data.repository.UserRepository
@@ -15,13 +16,18 @@ import com.jeepark.onestep.domain.model.GiveUpReason
 import com.jeepark.onestep.domain.model.Mood
 import com.jeepark.onestep.domain.model.Quest
 import com.jeepark.onestep.domain.model.User
+import com.jeepark.onestep.domain.model.assessmentState
 import com.jeepark.onestep.domain.model.dailyQuota
 import com.jeepark.onestep.domain.model.progression
 import com.jeepark.onestep.domain.rules.QuestDate
 import com.jeepark.onestep.domain.rules.computeQuestCompletion
 import com.jeepark.onestep.domain.rules.giveUpResultsQueue
 import com.jeepark.onestep.domain.rules.hasReachedDailyLimit
+import com.jeepark.onestep.domain.rules.needsAssessment
 import com.jeepark.onestep.oneStepApp
+import com.jeepark.onestep.ui.animal.AnimalIds
+import com.jeepark.onestep.ui.animal.AnimalRegistry
+import com.jeepark.onestep.ui.animal.newPet
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -32,6 +38,7 @@ import java.time.Clock
 
 class MainViewModel(
     private val repo: UserRepository,
+    private val petRepository: PetRepository,
     private val questRepository: QuestRepository,
     private val activeQuestStore: ActiveQuestStore,
     private val authRepository: AuthRepository,
@@ -57,8 +64,13 @@ class MainViewModel(
     private val _loadError = MutableStateFlow<String?>(null)
     val loadError: StateFlow<String?> = _loadError.asStateFlow()
 
+    /** 첫 동물과 발자국을 막 받아서 환영 안내를 보여 줄 때. */
+    private val _isWelcoming = MutableStateFlow(false)
+    val isWelcoming: StateFlow<Boolean> = _isWelcoming.asStateFlow()
+
     private var userJob: Job? = null
     private var hasRecordedAccess = false
+    private var isGrantingStarter = false
 
     init {
         loadUser()
@@ -73,7 +85,7 @@ class MainViewModel(
             repo.observeUser()
                 .catch { e ->
                     android.util.Log.e("MainViewModel", "사용자 정보 로드 실패", e)
-                    _loadError.value = e.message ?: "정보를 불러오지 못했어요"
+                    _loadError.value = "정보를 불러오지 못했어요"
                 }
                 .collect { user ->
                     _user.value = user
@@ -81,7 +93,38 @@ class MainViewModel(
                         hasRecordedAccess = true
                         recordAccess(user)
                     }
+                    // 설문이 필요한 사용자는 곧 설문 화면으로 가므로, 마치고 돌아왔을 때 준다
+                    if (user.pets.isEmpty() && !needsAssessment(user.assessmentState())) grantStarter()
                 }
+        }
+    }
+
+    /** 동물이 하나도 없는 사용자에게 병아리와 첫 발자국을 준다. */
+    private fun grantStarter() {
+        if (isGrantingStarter) return
+        isGrantingStarter = true
+        val chick = checkNotNull(AnimalRegistry.get(AnimalIds.CHICK))
+        viewModelScope.launch {
+            petRepository.grantStarter(newPet(chick, clock.millis())).fold(
+                onSuccess = { isGranted -> if (isGranted) _isWelcoming.value = true },
+                onFailure = { e ->
+                    android.util.Log.w("MainViewModel", "첫 동물 지급 실패", e)
+                    _loadError.value = "첫 친구를 불러오지 못했어요"
+                },
+            )
+            isGrantingStarter = false
+        }
+    }
+
+    fun finishWelcome() {
+        _isWelcoming.value = false
+    }
+
+    /** 사용자가 동물을 옮겨 놓은 자리를 기억한다. 저장하지 못해도 이번에는 그 자리에 있으므로 알리지 않는다. */
+    fun savePetPosition(petId: String, x: Float, y: Float) {
+        viewModelScope.launch {
+            petRepository.savePosition(petId, x, y)
+                .onFailure { android.util.Log.w("MainViewModel", "동물 자리 저장 실패", it) }
         }
     }
 
@@ -151,7 +194,6 @@ class MainViewModel(
     fun saveCompletedQuest(
         quest: Quest,
         answer: String,
-        onTierUp: () -> Unit,
         onSuccess: () -> Unit,
         onError: (String) -> Unit
     ) {
@@ -173,10 +215,10 @@ class MainViewModel(
                 difficultyQueue = completion.newDifficultyQueue,
                 resultsQueue    = completion.newResultsQueue,
                 prevQuestMap    = completion.toPrevQuestMap(),
+                earnedPawPrints = completion.earnedPawPrints,
             ).fold(
                 onSuccess = {
                     _isSavingQuest.value = false
-                    if (completion.didTierUp) onTierUp()
                     onSuccess()
                 },
                 onFailure = { e ->
@@ -243,6 +285,7 @@ class MainViewModel(
                 val container = oneStepApp().container
                 MainViewModel(
                     repo               = container.userRepository,
+                    petRepository      = container.petRepository,
                     questRepository    = container.questRepository,
                     activeQuestStore   = container.activeQuestStore,
                     authRepository     = container.authRepository,

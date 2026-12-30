@@ -2,7 +2,7 @@ package com.jeepark.onestep.ui.components
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
-import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -22,14 +22,14 @@ private data class BottomNavItem(
     val icon: ImageVector
 )
 
-// 순서: 발자취 · 홈 · 진척도 (확정된 목업 순서)
+// 순서: 발자취 · 홈 · 친구들 (확정된 목업 순서)
 private val bottomNavItems = listOf(
     BottomNavItem(route = "completed", label = "발자취", icon = Icons.AutoMirrored.Filled.DirectionsWalk),
     BottomNavItem(route = "main", label = "홈", icon = Icons.Filled.Home),
-    BottomNavItem(route = "progress", label = "진척도", icon = Icons.Filled.BarChart)
+    BottomNavItem(route = "progress", label = "친구들", icon = Icons.Filled.Favorite)
 )
 
-/** 홈/진척도/발자취 세 화면 전용 하단 탭 바. 스와이프 대신 탭으로만 전환한다. */
+/** 홈/친구들/발자취 세 화면 전용 하단 탭 바. 스와이프 대신 탭으로만 전환한다. */
 @Composable
 fun OneStepBottomBar(
     navController: NavHostController,

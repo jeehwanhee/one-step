@@ -37,6 +37,8 @@ import com.jeepark.onestep.ui.screens.auth.AuthScreen
 import com.jeepark.onestep.ui.screens.collection.CollectionScreen
 import com.jeepark.onestep.ui.screens.footprints.FootprintsScreen
 import com.jeepark.onestep.ui.screens.main.MainScreen
+import com.jeepark.onestep.ui.screens.meet.MeetScreen
+import com.jeepark.onestep.ui.screens.members.MembersScreen
 import com.jeepark.onestep.ui.screens.settings.SettingScreen
 import com.jeepark.onestep.ui.screens.signup.SignupScreen
 import com.jeepark.onestep.ui.screens.start.InitScreen
@@ -217,6 +219,16 @@ fun MyNavGraph() {
                     navController.navigate("InitQuestion") {
                         launchSingleTop = true
                     }
+                },
+                onNavigateToMeet = {
+                    navController.navigate("meet") {
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToMembers = {
+                    navController.navigate("members") {
+                        launchSingleTop = true
+                    }
                 }
             )
         }
@@ -228,7 +240,7 @@ fun MyNavGraph() {
             popEnterTransition = { EnterTransition.None },
             popExitTransition = { ExitTransition.None }
         ) {
-            CollectionScreen()
+            CollectionScreen(onNavigateToMeet = { navController.navigate("meet") { launchSingleTop = true } })
         }
 
         composable(
@@ -242,6 +254,24 @@ fun MyNavGraph() {
                 selectedTab = footprintsTab,
                 onTabChange = { footprintsTab = it }
             )
+        }
+
+        composable(route = "meet") {
+            MeetScreen(
+                // 버튼을 연달아 눌러도 이 화면만 닫는다
+                onNavigateBack = { navController.popBackStack("meet", inclusive = true) },
+                onNavigateToMain = { navController.popBackStack("main", inclusive = false) },
+                onNavigateToMembers = {
+                    navController.navigate("members") {
+                        launchSingleTop = true
+                        popUpTo("meet") { inclusive = true }
+                    }
+                }
+            )
+        }
+
+        composable(route = "members") {
+            MembersScreen(onNavigateBack = { navController.popBackStack("members", inclusive = true) })
         }
 
         composable(route = "setting") {

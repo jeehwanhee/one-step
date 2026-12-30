@@ -12,6 +12,7 @@ class AnimalTextsTest {
         [chick]
         이름: 병아리
         해금 레벨: 0
+        뽑기 확률: 10
         사는 곳 종류: 땅과 연못
         빠르기: 34
         성격: 호기심 많음
@@ -40,6 +41,7 @@ class AnimalTextsTest {
             id = "chick",
             name = "병아리",
             unlockTier = 0,
+            drawWeight = 10,
             sprite = sprite,
             zone = AnimalZone.LAND_AND_POND,
             walkSpeed = 34f,
@@ -66,8 +68,8 @@ class AnimalTextsTest {
 
     @Test
     fun `잘못 적은 줄은 몇 번째 줄인지 알려 준다`() {
-        assertTrue(errorOf(sample.replace("- 헤헤", "헤헤")).contains("15번째 줄"))
-        assertTrue(errorOf(sample.replace("성격:", "성겪:")).contains("7번째 줄"))
+        assertTrue(errorOf(sample.replace("- 헤헤", "헤헤")).contains("16번째 줄"))
+        assertTrue(errorOf(sample.replace("성격:", "성겪:")).contains("8번째 줄"))
         assertTrue(errorOf("이름: 병아리").contains("1번째 줄"))
         assertTrue(errorOf("$sample\n[chick]").contains("두 번"))
     }
@@ -76,6 +78,7 @@ class AnimalTextsTest {
     fun `알 수 없는 값은 어떻게 적어야 하는지 알려 준다`() {
         assertTrue(errorOf(sample.replace("땅과 연못", "숲")).contains("땅 / 바다 / 하늘 / 땅과 연못"))
         assertTrue(errorOf(sample.replace("해금 레벨: 0", "해금 레벨: 8")).contains("0부터 7까지"))
+        assertTrue(errorOf(sample.replace("뽑기 확률: 10", "뽑기 확률: 10%")).contains("0부터 1000까지"))
         assertTrue(errorOf(sample.replace("빠르기: 34", "빠르기: -1")).contains("0 이상의 숫자"))
         assertTrue(errorOf(sample.replace("[chick]", "[병아리]")).contains("영어 소문자"))
     }

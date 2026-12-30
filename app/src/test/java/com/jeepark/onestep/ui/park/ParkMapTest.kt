@@ -15,7 +15,7 @@ class ParkMapTest {
 
     @Test
     fun `등록된 모든 동물은 자기가 살 수 있는 곳에서 시작한다`() {
-        val park = ParkState().apply { setAnimals(AnimalRegistry.all) }
+        val park = ParkState().apply { setFriends(AnimalRegistry.all.asFriends()) }
         park.residents.forEach { assertTrue(it.id, ParkMap.canStand(it.animal.zone, it.position)) }
     }
 

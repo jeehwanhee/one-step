@@ -3,12 +3,14 @@ package com.jeepark.onestep.ui.screens.main
 import com.jeepark.onestep.MainDispatcherRule
 import com.jeepark.onestep.data.repository.FakeActiveQuestStore
 import com.jeepark.onestep.data.repository.FakeAuthRepository
+import com.jeepark.onestep.data.repository.FakePetRepository
 import com.jeepark.onestep.data.repository.FakeQuestRepository
 import com.jeepark.onestep.data.repository.FakeSettingsRepository
 import com.jeepark.onestep.data.repository.FakeUserRepository
 import com.jeepark.onestep.domain.model.GiveUpReason
 import com.jeepark.onestep.domain.model.IsolatedRecord
 import com.jeepark.onestep.domain.model.Mood
+import com.jeepark.onestep.domain.model.Pet
 import com.jeepark.onestep.domain.model.Quest
 import com.jeepark.onestep.domain.model.User
 import com.jeepark.onestep.domain.model.assessmentState
@@ -49,14 +51,17 @@ class MainViewModelTest {
         activeQuest: Quest? = null,
         uid: String? = "uid-1",
         writeGate: CompletableDeferred<Unit>? = null,
+        petFailure: Exception? = null,
     ) {
         val userRepo = FakeUserRepository(user = user, shouldFail = failUserLoad).also { it.writeGate = writeGate }
+        val petRepo = FakePetRepository(userRepo, failure = petFailure)
         val questRepo = FakeQuestRepository()
         val store = FakeActiveQuestStore(activeQuest)
         val auth = FakeAuthRepository(uid = uid)
         val settings = FakeSettingsRepository(lastAccessMillis = 0L, lastCheckInMark = 7)
         val viewModel = MainViewModel(
             repo = userRepo,
+            petRepository = petRepo,
             questRepository = questRepo,
             activeQuestStore = store,
             authRepository = auth,
@@ -70,29 +75,27 @@ class MainViewModelTest {
     // ===== 퀘스트 완료 =====
 
     @Test
-    fun `퀘스트 완료에 성공하면 사용자 상태가 갱신되고 티어업 콜백이 호출된다`() {
+    fun `퀘스트 완료에 성공하면 사용자 상태가 갱신되고 발자국을 받는다`() {
         val f = Fixture(User(tier = 0, progress = 0, questsSinceAssessment = 2))
-        var tierUp = false
         var success = false
         var error: String? = null
 
         f.viewModel.saveCompletedQuest(
             quest = quest,
             answer = "풀 냄새",
-            onTierUp = { tierUp = true },
             onSuccess = { success = true },
             onError = { error = it },
         )
 
         val updated = f.viewModel.user.value!!
         assertEquals(1, updated.tier) // EXP 15 = tier 0 문턱
+        assertEquals(15, updated.pawPrints)
         assertEquals(1, updated.prevQuests.size)
         assertEquals("풀 냄새", updated.prevQuests[0].confirmAnswer)
         assertEquals(3, updated.questsSinceAssessment)
         assertEquals(updated.questsSinceAssessment, f.userRepo.user!!.questsSinceAssessment) // 저장소와 화면 상태가 일치
         assertEquals(updated.prevQuests, f.userRepo.user!!.prevQuests)
         assertFalse(f.viewModel.isSavingQuest.value)
-        assertTrue(tierUp)
         assertTrue(success)
         assertNull(error)
     }
@@ -109,7 +112,6 @@ class MainViewModelTest {
         f.viewModel.saveCompletedQuest(
             quest = quest,
             answer = "답",
-            onTierUp = {},
             onSuccess = { success = true },
             onError = { error = it },
         )
@@ -179,12 +181,61 @@ class MainViewModelTest {
         assertTrue(ready)
     }
 
-    // ===== 재설문 =====
+    // ===== 첫 동물과 자리 =====
 
     private val surveyed = listOf(IsolatedRecord(score = 50, recordedAt = 1L))
 
+    @Test
+    fun `동물이 없는 사용자는 병아리와 발자국을 한 번 받고 환영 안내를 본다`() {
+        val f = Fixture(User(isolatedHistory = surveyed))
+
+        val user = f.viewModel.user.value!!
+        val chick = user.pets.values.single()
+        assertEquals("chick" to "병아리", chick.animalId to chick.name)
+        assertEquals(fixedClock.millis(), chick.metAt)
+        assertEquals(50, user.pawPrints)
+        assertTrue(f.viewModel.isWelcoming.value)
+
+        f.viewModel.finishWelcome()
+        f.viewModel.loadUser()
+        assertFalse(f.viewModel.isWelcoming.value)
+        assertEquals(50, f.viewModel.user.value!!.pawPrints)
+    }
+
+    @Test
+    fun `설문을 마치지 않은 사용자에게는 아직 첫 동물을 주지 않는다`() {
+        assertTrue(Fixture(User()).viewModel.user.value!!.pets.isEmpty())
+    }
+
+    @Test
+    fun `첫 동물을 주지 못하면 안내하고 다시 불러오면 준다`() {
+        val f = Fixture(User(isolatedHistory = surveyed), petFailure = Exception("연결 안 됨"))
+        assertNotNull(f.viewModel.loadError.value)
+        assertFalse(f.viewModel.isWelcoming.value)
+
+        f.petRepo.failure = null
+        f.viewModel.loadUser()
+        assertNull(f.viewModel.loadError.value)
+        assertEquals(1, f.viewModel.user.value!!.pets.size)
+    }
+
+    @Test
+    fun `옮겨 놓은 자리를 그 동물에 저장한다`() {
+        val pets = listOf("a", "b").associateWith { Pet(id = it, animalId = "cat") }
+        val f = Fixture(User(isolatedHistory = surveyed, pets = pets))
+
+        f.viewModel.savePetPosition("b", 600f, 960f)
+
+        val saved = f.viewModel.user.value!!.pets
+        assertEquals(600.0 to 960.0, saved.getValue("b").let { it.x to it.y })
+        assertNull(saved.getValue("a").x)
+        assertFalse(f.viewModel.isWelcoming.value)
+    }
+
+    // ===== 재설문 =====
+
     private fun completeOnce(f: Fixture) = f.viewModel.saveCompletedQuest(
-        quest = quest, answer = "답", onTierUp = {}, onSuccess = {}, onError = {},
+        quest = quest, answer = "답", onSuccess = {}, onError = {},
     )
 
     @Test
@@ -234,7 +285,7 @@ class MainViewModelTest {
         var success = false
 
         f.viewModel.saveCompletedQuest(
-            quest = quest, answer = "답", onTierUp = {}, onSuccess = { success = true }, onError = {},
+            quest = quest, answer = "답", onSuccess = { success = true }, onError = {},
         )
 
         assertEquals(1, f.viewModel.user.value!!.prevQuests.size)

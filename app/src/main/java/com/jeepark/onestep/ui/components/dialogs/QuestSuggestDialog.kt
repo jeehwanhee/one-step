@@ -33,6 +33,7 @@ import com.jeepark.onestep.ui.components.FlatCard
 import com.jeepark.onestep.ui.components.PrimaryPillButton
 import com.jeepark.onestep.ui.components.SecondaryPillButton
 import com.jeepark.onestep.ui.components.StarRating
+import com.jeepark.onestep.ui.components.pawPrintReward
 import com.jeepark.onestep.ui.theme.AmberText
 import com.jeepark.onestep.ui.theme.HeadingText
 import com.jeepark.onestep.ui.theme.MutedText
@@ -68,14 +69,14 @@ fun QuestSuggestDialog(
                 Text(quest.questName, fontSize = 17.sp, fontWeight = FontWeight.Medium, color = HeadingText, lineHeight = 24.sp,
                     modifier = Modifier.padding(bottom = 12.dp))
 
-                // 난이도 + 경험치 행
+                // 난이도 + 발자국 행
                 Row(
                     modifier          = Modifier.fillMaxWidth().padding(bottom = 20.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     StarRating(quest.difficulty)
                     Spacer(modifier = Modifier.weight(1f))
-                    Text("+${quest.questEXP} XP", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AmberText)
+                    Text(pawPrintReward(quest.questEXP), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AmberText)
                 }
 
                 // 버튼 행

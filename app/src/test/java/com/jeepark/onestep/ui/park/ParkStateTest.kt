@@ -15,15 +15,15 @@ class ParkStateTest {
 
     private val view = ParkViewport(396f, 605f)
 
-    private fun park(tier: Int = 7) = ParkState(Random(1)).apply {
+    private fun park(count: Int = AnimalRegistry.all.size) = ParkState(Random(1)).apply {
         resize(view)
-        setAnimals(AnimalRegistry.unlockedAt(tier))
+        setFriends(AnimalRegistry.all.take(count).asFriends())
     }
 
     /** 병아리 한 마리만 있는 공원. */
     private fun chickPark() = ParkState(Random(1)).apply {
         resize(view)
-        setAnimals(listOf(AnimalRegistry.get(AnimalIds.CHICK)!!))
+        setFriends(listOf(friend(AnimalIds.CHICK)))
     }
 
     private fun ParkState.resident(id: String) = residents.first { it.id == id }
@@ -48,9 +48,9 @@ class ParkStateTest {
 
     @Test
     fun `크기를 줄인 동물은 누르는 범위도 함께 줄어든다`() {
-        val chick = AnimalRegistry.get(AnimalIds.CHICK)!!
+        val chick = friend(AnimalIds.CHICK)
         val normal = ParkResident(chick, MapPoint(600f, 960f), true, ResidentAction.Held)
-        val small = normal.copy(animal = chick.copy(size = 0.75f))
+        val small = normal.copy(friend = chick.copy(animal = chick.animal.copy(size = 0.75f)))
         assertEquals(normal.width * 0.75f, small.width, 0.01f)
         assertEquals(normal.height * 0.75f, small.height, 0.01f)
 
@@ -64,7 +64,7 @@ class ParkStateTest {
         val still = AnimalRegistry.get(AnimalIds.CHICK)!!.copy(walkSpeed = 0f)
         val park = ParkState(Random(1)).apply {
             resize(view)
-            setAnimals(listOf(still))
+            setFriends(listOf(still).asFriends())
         }
         val home = park.resident(still.id).position
         park.run(120f)
@@ -101,8 +101,76 @@ class ParkStateTest {
     }
 
     @Test
+    fun `놓으면 자리 잡을 곳을 알려 주고 들고 있지 않았으면 알려 주지 않는다`() {
+        val park = chickPark()
+        assertNull(park.drop())
+
+        park.lift(AnimalIds.CHICK, park.onScreen(AnimalIds.CHICK))
+        val pond = ParkMap.pond.center
+        park.dragTo(pond - park.camera)
+        park.tick(1 / 60f)
+        val placement = park.drop()!!
+
+        // 병아리는 물에 들어갈 수 없으므로, 손을 뗀 곳이 아니라 뛰어가서 서는 곳을 저장해야 한다
+        assertEquals(AnimalIds.CHICK, placement.petId)
+        assertTrue(ParkMap.canStand(AnimalZone.LAND, placement.spot))
+        park.run(1f)
+        assertEquals(placement.spot, park.resident(AnimalIds.CHICK).position)
+    }
+
+    // ===== 가진 친구들 =====
+
+    @Test
+    fun `옮겨 놓았던 친구는 그 자리에서 시작하고 설 수 없는 자리였으면 가까운 곳에 선다`() {
+        val saved = friend(AnimalIds.CHICK, id = "a", spot = MapPoint(600f, 960f))
+        val sunk = friend(AnimalIds.CAT, id = "b", spot = ParkMap.pond.center)
+        val park = ParkState(Random(1)).apply { setFriends(listOf(saved, sunk)) }
+
+        assertEquals(MapPoint(600f, 960f), park.resident("a").position)
+        assertTrue(ParkMap.canStand(AnimalZone.LAND, park.resident("b").position))
+    }
+
+    @Test
+    fun `자리를 정해 주지 않은 친구는 정해 둔 친구와 떨어져서 선다`() {
+        val home = ParkMap.homeSpot(AnimalZone.LAND, emptyList())
+        val park = ParkState(Random(1)).apply {
+            setFriends(listOf(friend(AnimalIds.CAT, id = "a"), friend(AnimalIds.CHICK, id = "b", spot = home)))
+        }
+        assertEquals(listOf("a", "b"), park.residents.map { it.id })
+        assertTrue(park.resident("a").position.distanceTo(home) >= 100f)
+    }
+
+    @Test
+    fun `같은 종류가 여러 마리여도 고른 친구만 반응한다`() {
+        val park = ParkState(Random(1)).apply {
+            resize(view)
+            setFriends(listOf(friend(AnimalIds.CAT, id = "a", name = "치즈"), friend(AnimalIds.CAT, id = "b", name = "보리")))
+        }
+        park.select("b")
+        park.pet()
+
+        assertEquals("보리", park.selected?.name)
+        assertNull(park.resident("a").reaction)
+        assertTrue(park.resident("b").reaction != null)
+    }
+
+    @Test
+    fun `이름이 바뀌면 자리와 열린 카드는 그대로이고 떠난 친구의 카드는 닫힌다`() {
+        val park = chickPark()
+        park.select(AnimalIds.CHICK)
+        val spot = park.resident(AnimalIds.CHICK).position
+
+        park.setFriends(listOf(friend(AnimalIds.CHICK, name = "삐약이")))
+        assertEquals("삐약이", park.selected?.name)
+        assertEquals(spot, park.resident(AnimalIds.CHICK).position)
+
+        park.setFriends(emptyList())
+        assertNull(park.selected)
+    }
+
+    @Test
     fun `돌고래를 땅에 놓으면 바다로 돌아간다`() {
-        val dolphin = AnimalRegistry.get(AnimalIds.DOLPHIN)!!
+        val dolphin = friend(AnimalIds.DOLPHIN)
         val onSand = ParkResident(dolphin, MapPoint(640f, 1500f), true, ResidentAction.Held)
 
         var resident = onSand.release(Random(1))
@@ -132,11 +200,11 @@ class ParkStateTest {
         val spot = park.resident(AnimalIds.CHICK).position
         park.run(20f)
         assertEquals(spot, park.resident(AnimalIds.CHICK).position)
-        assertEquals(AnimalIds.CHICK, park.selectedAnimal?.id)
+        assertEquals(AnimalIds.CHICK, park.selected?.id)
 
         park.closeCards()
         park.run(60f)
-        assertNull(park.selectedAnimal)
+        assertNull(park.selected)
         assertNotEquals(spot, park.resident(AnimalIds.CHICK).position)
     }
 
@@ -160,7 +228,7 @@ class ParkStateTest {
         val park = park()
         park.select(AnimalIds.CAT)
         park.openList()
-        assertNull(park.selectedAnimal)
+        assertNull(park.selected)
 
         park.select(AnimalIds.DOLPHIN)
         assertFalse(park.isListOpen)
@@ -174,21 +242,21 @@ class ParkStateTest {
 
     @Test
     fun `처음에는 가장 최근에 만난 동물이 보인다`() {
-        val park = park(tier = 2)
-        val newest = park.onScreen(AnimalRegistry.latestUnlocked(2)!!.id)
+        val park = park(count = 3)
+        val newest = park.onScreen(AnimalRegistry.all[2].id)
         assertTrue(newest.x in 0f..view.width && newest.y in 0f..view.height)
     }
 
     @Test
     fun `새 동물이 오면 있던 동물은 자리를 지키고 카메라가 새 동물로 간다`() {
-        val park = park(tier = 6)
+        val park = park(count = 6)
         park.run(3f)
         val chick = park.resident(AnimalIds.CHICK).position
-        park.setAnimals(AnimalRegistry.unlockedAt(7))
+        park.setFriends(AnimalRegistry.all.take(7).asFriends())
         assertEquals(chick, park.resident(AnimalIds.CHICK).position)
 
         park.run(3f)
-        val newest = park.onScreen(AnimalRegistry.latestUnlocked(7)!!.id)
+        val newest = park.onScreen(AnimalRegistry.all[6].id)
         assertTrue(newest.x in 0f..view.width && newest.y in 0f..view.height)
     }
 
@@ -207,13 +275,13 @@ class ParkStateTest {
         val park = park()
         park.select(AnimalIds.CAT)
         val first = park.speech!!.text
-        assertTrue(first in park.selectedAnimal!!.messages)
+        assertTrue(first in park.selected!!.animal.messages)
         park.run(4f)
         assertNull(park.speech)
 
         park.select(AnimalIds.CAT)
         assertNotEquals(first, park.speech!!.text)
-        assertEquals(AnimalIds.CAT, park.selectedAnimal?.id)
+        assertEquals(AnimalIds.CAT, park.selected?.id)
         park.closeCards()
         assertNull(park.speech)
     }
@@ -291,7 +359,7 @@ class ParkStateTest {
         val park = park()
         park.select(AnimalIds.CAT)
         park.tapGround(wasMoving = false)
-        assertNull(park.selectedAnimal)
+        assertNull(park.selected)
         assertTrue(park.areControlsVisible)
 
         park.fling(MapPoint(500f, 0f))

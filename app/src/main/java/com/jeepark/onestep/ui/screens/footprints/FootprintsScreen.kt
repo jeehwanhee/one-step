@@ -37,6 +37,7 @@ import com.jeepark.onestep.domain.model.PrevQuest
 import com.jeepark.onestep.domain.rules.QuestDate
 import com.jeepark.onestep.domain.rules.computeQuestStats
 import com.jeepark.onestep.ui.components.FlatCard
+import com.jeepark.onestep.ui.components.pawPrintReward
 import com.jeepark.onestep.ui.screens.collection.CollectionViewModel
 import com.jeepark.onestep.ui.theme.AmberText
 import com.jeepark.onestep.ui.theme.CardSurface
@@ -207,7 +208,7 @@ private fun CompletedQuestCard(quest: PrevQuest, modifier: Modifier = Modifier) 
                 }
                 Spacer(Modifier.weight(1f))
                 Text(
-                    text       = "+${quest.questEXP} XP",
+                    text       = pawPrintReward(quest.questEXP),
                     fontSize   = 12.sp,
                     color      = AmberText,
                     fontWeight = FontWeight.Bold

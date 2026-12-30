@@ -44,7 +44,7 @@ interface UserRepository {
 
     suspend fun incrementDailyQuestCount(uid: String, sameDayAsLast: Boolean, today: String): Result<Unit>
 
-    /** 퀘스트 완료 결과 저장. 완료 기록을 추가하고 `questsSinceAssessment`를 1 올린다. */
+    /** 퀘스트 완료 결과 저장. 완료 기록과 발자국 [earnedPawPrints]개를 더하고 `questsSinceAssessment`를 1 올린다. */
     suspend fun applyQuestCompletion(
         uid: String,
         progress: Int,
@@ -52,6 +52,7 @@ interface UserRepository {
         difficultyQueue: List<Double>,
         resultsQueue: List<Int>,
         prevQuestMap: Map<String, Any>,
+        earnedPawPrints: Int,
     ): Result<Unit>
 
     suspend fun applyGiveUp(uid: String, resultsQueue: List<Int>, giveUpEntry: Map<String, Any>): Result<Unit>

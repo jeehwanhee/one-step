@@ -34,7 +34,7 @@ internal class ParkImages(val time: ParkTime) {
     val animalFilter: ColorFilter = ColorFilter.tint(time.animalTint, BlendMode.Modulate)
 }
 
-private fun PixelGrid.toImage(): ImageBitmap =
+internal fun PixelGrid.toImage(): ImageBitmap =
     Bitmap.createBitmap(pixels, columns, rows, Bitmap.Config.ARGB_8888).asImageBitmap()
 
 /** 보이는 부분만 그린다. [clock]은 숨쉬기·물결에 쓰는 흐른 시간(초). */

@@ -2,6 +2,7 @@ package com.jeepark.onestep.data.repository
 
 import com.google.firebase.Firebase
 import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.firestore
 import com.google.firebase.firestore.snapshots
@@ -13,11 +14,22 @@ import com.jeepark.onestep.domain.model.User
 import com.jeepark.onestep.domain.model.UserFields
 import com.jeepark.onestep.domain.service.isolationScore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
+
+private const val NO_USER_DOCUMENT = "사용자 문서가 없습니다"
+
+/**
+ * 문서가 없다고 나왔지만 아직 서버가 확인해 주지 않았는지. 이때는 곧 문서가 다시 나올 수 있으므로 오류로 보지 않는다.
+ *  - 기기에 저장된 내용만 보고 먼저 알려 준 경우([isFromCache])
+ *  - 계정을 삭제하는 중인 경우([hasPendingWrites]). 삭제가 거절되면 되살아난다.
+ */
+internal fun isUnconfirmedAbsence(exists: Boolean, isFromCache: Boolean, hasPendingWrites: Boolean): Boolean =
+    !exists && (isFromCache || hasPendingWrites)
 
 class UserRepositoryImpl(private val auth: AuthRepository) : UserRepository {
     private val db = Firebase.firestore
@@ -44,16 +56,17 @@ class UserRepositoryImpl(private val auth: AuthRepository) : UserRepository {
     override suspend fun getUser(): Result<User> = suspendRunCatching {
         val uid = requireUid()
         val document = userDoc(uid).get().await()
-        document.toObject(User::class.java) ?: throw Exception("User null")
+        document.toObject(User::class.java) ?: throw IllegalStateException(NO_USER_DOCUMENT)
     }
 
     override fun observeUser(): Flow<User> = flow {
         val uid = requireUid()
         emitAll(
-            userDoc(uid).snapshots()
-                // 계정 삭제 중에는 문서가 서버 확인 전에 먼저 사라진다. 삭제가 거절되면 되살아나므로 구독을 끝내지 않는다.
-                .filterNot { !it.exists() && it.metadata.hasPendingWrites() }
-                .map { snapshot -> snapshot.toObject(User::class.java) ?: throw IllegalStateException("User null") }
+            // 문서가 없다는 것을 서버가 확인하면 메타데이터만 바뀌므로, 그 변화도 받아야 정말 없는 경우를 알 수 있다
+            userDoc(uid).snapshots(MetadataChanges.INCLUDE)
+                .filterNot { isUnconfirmedAbsence(it.exists(), it.metadata.isFromCache, it.metadata.hasPendingWrites()) }
+                .map { snapshot -> snapshot.toObject(User::class.java) ?: throw IllegalStateException(NO_USER_DOCUMENT) }
+                .distinctUntilChanged()
         )
     }
 
@@ -109,7 +122,8 @@ class UserRepositoryImpl(private val auth: AuthRepository) : UserRepository {
         tier: Int,
         difficultyQueue: List<Double>,
         resultsQueue: List<Int>,
-        prevQuestMap: Map<String, Any>
+        prevQuestMap: Map<String, Any>,
+        earnedPawPrints: Int,
     ): Result<Unit> = suspendRunCatching {
         userDoc(uid).update(
             mapOf(
@@ -117,6 +131,7 @@ class UserRepositoryImpl(private val auth: AuthRepository) : UserRepository {
                 UserFields.TIER to tier,
                 UserFields.DIFFICULTY_QUEUE to difficultyQueue,
                 UserFields.QUEST_RESULTS_QUEUE to resultsQueue,
+                UserFields.PAW_PRINTS to FieldValue.increment(earnedPawPrints.toLong()),
                 UserFields.PREV_QUESTS to FieldValue.arrayUnion(prevQuestMap),
                 UserFields.QUESTS_SINCE_ASSESSMENT to FieldValue.increment(1)
             )

@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -41,9 +42,17 @@ import java.time.LocalTime
  * 메인 화면의 넓은 공원. 끌어서 둘러보고, 두 손가락으로 확대·축소하고, 동물을 눌러 고르고, 길게 눌러 옮긴다.
  * 배경은 [now]가 알려 주는 폰 시계에 맞춰 낮·저녁·밤으로 바뀐다.
  * 고른 동물의 카드와 동물 목록은 화면(MainScreen)이 [park]의 상태를 보고 그린다.
+ *
+ * @param onPetPlaced 동물을 끌어다 놓으면 그 동물의 id와 자리(지도 좌표)를 알린다.
  */
 @Composable
-fun ParkView(park: ParkState, modifier: Modifier = Modifier, now: () -> LocalTime = LocalTime::now) {
+fun ParkView(
+    park: ParkState,
+    modifier: Modifier = Modifier,
+    onPetPlaced: (petId: String, x: Float, y: Float) -> Unit = { _, _, _ -> },
+    now: () -> LocalTime = LocalTime::now,
+) {
+    val currentOnPetPlaced by rememberUpdatedState(onPetPlaced)
     val density = LocalDensity.current.density
     val haptics = LocalHapticFeedback.current
     var time by remember { mutableStateOf(ParkTime.at(now())) }
@@ -79,7 +88,12 @@ fun ParkView(park: ParkState, modifier: Modifier = Modifier, now: () -> LocalTim
                 .fillMaxSize()
                 .semantics { contentDescription = "공원. 동물 찾기 버튼으로 동물을 만날 수 있어요" }
                 .pointerInput(park, density) {
-                    detectParkGestures(park, density) { haptics.performHapticFeedback(HapticFeedbackType.LongPress) }
+                    detectParkGestures(
+                        park = park,
+                        density = density,
+                        onLift = { haptics.performHapticFeedback(HapticFeedbackType.LongPress) },
+                        onPlace = { currentOnPetPlaced(it.petId, it.spot.x, it.spot.y) },
+                    )
                 }
         ) {
             park.viewport?.let { drawPark(images, park, it, density * park.zoom, clock) }
@@ -97,7 +111,7 @@ fun ParkView(park: ParkState, modifier: Modifier = Modifier, now: () -> LocalTim
 @Composable
 private fun AnimalSpeech(park: ParkState, size: IntSize) {
     val speech = park.speech ?: return
-    val resident = park.residents.firstOrNull { it.id == park.selectedAnimal?.id } ?: return
+    val resident = park.residents.firstOrNull { it.id == park.selected?.id } ?: return
     val scale = LocalDensity.current.density * park.zoom
     val head = (resident.position - MapPoint(0f, resident.altitude + resident.height) - park.camera) * scale
     if (head.x !in 0f..size.width.toFloat() || head.y !in 0f..size.height.toFloat()) return

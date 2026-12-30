@@ -1,7 +1,6 @@
 package com.jeepark.onestep.ui.park
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,9 +25,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.jeepark.onestep.ui.animal.Animal
 import com.jeepark.onestep.ui.animal.AnimalImage
+import com.jeepark.onestep.ui.animal.Friend
 import com.jeepark.onestep.ui.components.FlatCard
+import com.jeepark.onestep.ui.components.SecondaryPillButton
 import com.jeepark.onestep.ui.theme.HeadingText
 import com.jeepark.onestep.ui.theme.MutedText
 import com.jeepark.onestep.ui.theme.PrimaryGreen
@@ -41,23 +41,15 @@ private val ItemShape = RoundedCornerShape(16.dp)
 
 /** 동물을 눌렀을 때 아래에 열리는 카드. 동물의 말은 [ParkView]가 말풍선으로 보여 준다. */
 @Composable
-fun AnimalCard(park: ParkState, animal: Animal, modifier: Modifier = Modifier) {
+fun AnimalCard(park: ParkState, friend: Friend, modifier: Modifier = Modifier) {
     FlatCard(modifier = modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(animal.name, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = HeadingText)
-                Text(
-                    animal.profile.personality,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = MutedText,
-                    modifier = Modifier
-                        .background(SecondaryBackground, RoundedCornerShape(12.dp))
-                        .padding(horizontal = 10.dp, vertical = 2.dp)
-                )
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(friend.name, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = HeadingText)
+                Text(friend.introduction(), fontSize = 12.sp, color = MutedText)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PlayButton("쓰다듬기", Icons.Default.Favorite, Modifier.weight(1f)) { park.pet() }
@@ -66,6 +58,9 @@ fun AnimalCard(park: ParkState, animal: Animal, modifier: Modifier = Modifier) {
         }
     }
 }
+
+/** 지어 준 이름만으로는 어떤 동물인지 알 수 없어서 함께 적는 "고양이 · 도도함". */
+private fun Friend.introduction(): String = "${animal.name} · ${animal.profile.personality}"
 
 @Composable
 private fun PlayButton(label: String, icon: ImageVector, modifier: Modifier, onClick: () -> Unit) {
@@ -87,9 +82,12 @@ private fun PlayButton(label: String, icon: ImageVector, modifier: Modifier, onC
     }
 }
 
-/** 공원에 있는 동물과 지금 있는 곳. 누르면 그 동물에게 간다. */
+/**
+ * 공원에 있는 동물과 지금 있는 곳. 누르면 그 동물에게 간다.
+ * @param onChangeMembers 공원에 있을 동물을 바꾸러 간다.
+ */
 @Composable
-fun AnimalListCard(park: ParkState, modifier: Modifier = Modifier) {
+fun AnimalListCard(park: ParkState, onChangeMembers: () -> Unit, modifier: Modifier = Modifier) {
     // 동물이 계속 움직이므로, 목록을 연 순간의 위치로 고정한다
     val residents = remember(park) { park.residents }
     FlatCard(modifier = modifier.fillMaxWidth()) {
@@ -104,6 +102,12 @@ fun AnimalListCard(park: ParkState, modifier: Modifier = Modifier) {
             ) {
                 residents.forEach { AnimalRow(it) { park.select(it.id) } }
             }
+            SecondaryPillButton(
+                text = "같이 지낼 친구 변경하기",
+                onClick = onChangeMembers,
+                minHeight = 48.dp,
+                modifier = Modifier.padding(top = 12.dp)
+            )
         }
     }
 }
@@ -118,8 +122,8 @@ private fun AnimalRow(resident: ParkResident, onClick: () -> Unit) {
         ) {
             AnimalImage(resident.animal, Modifier.size(40.dp))
             Column(Modifier.weight(1f)) {
-                Text(resident.animal.name, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = HeadingText, lineHeight = 22.sp)
-                Text(resident.animal.profile.personality, fontSize = 12.sp, color = MutedText, lineHeight = 18.sp)
+                Text(resident.friend.name, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = HeadingText, lineHeight = 22.sp)
+                Text(resident.friend.introduction(), fontSize = 12.sp, color = MutedText, lineHeight = 18.sp)
             }
             Text(ParkMap.areaName(resident.position), fontSize = 12.sp, fontWeight = FontWeight.Medium, color = PrimaryGreen)
         }

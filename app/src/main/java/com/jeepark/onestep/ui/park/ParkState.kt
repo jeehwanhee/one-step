@@ -6,8 +6,12 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.jeepark.onestep.ui.animal.Animal
+import com.jeepark.onestep.ui.animal.Friend
 import kotlin.math.exp
 import kotlin.random.Random
+
+/** 사용자가 옮겨 놓은 동물과 그 자리. */
+internal data class Placement(val petId: String, val spot: MapPoint)
 
 /**
  * 메인 화면 공원의 상태: 동물들, 보고 있는 위치, 고른 동물, 들고 있는 동물.
@@ -28,7 +32,7 @@ class ParkState(private val random: Random = Random.Default) {
         private set
 
     /** 카드가 열려 있는 동물. */
-    var selectedAnimal by mutableStateOf<Animal?>(null)
+    var selected by mutableStateOf<Friend?>(null)
         private set
     /** 동물 찾기 목록이 열려 있는지. 카드와 목록은 동시에 열리지 않는다. */
     var isListOpen by mutableStateOf(false)
@@ -58,18 +62,20 @@ class ParkState(private val random: Random = Random.Default) {
     internal val held: ParkResident? get() = residents.firstOrNull { it.id == heldId }
 
     /** 공원에 나올 동물을 정한다. 이미 있던 동물은 자리를 지키고, 새 동물이 오면 그쪽을 비춘다. */
-    fun setAnimals(animals: List<Animal>) {
+    fun setFriends(friends: List<Friend>) {
         val existing = residents.associateBy { it.id }
-        val staying = animals.mapNotNull { existing[it.id] }
-        val arrived = animals.filter { it.id !in existing }.fold(emptyList<ParkResident>()) { placed, animal ->
-            placed + animal.arrive(taken = (staying + placed).map { it.position })
-        }
+        val staying = friends.mapNotNull { friend -> existing[friend.id]?.copy(friend = friend) }
+        // 자리를 정해 둔 동물부터 세워야, 나머지가 그 자리를 피해서 선다
+        val arrived = friends.filter { it.id !in existing }.sortedBy { it.savedSpot() == null }
+            .fold(emptyList<ParkResident>()) { placed, friend ->
+                placed + friend.arrive(taken = (staying + placed).map { it.position })
+            }
         val present = (staying + arrived).associateBy { it.id }
-        residents = animals.map { present.getValue(it.id) }
-        if (animals.none { it.id == selectedAnimal?.id }) selectedAnimal = null
-        if (animals.none { it.id == heldId }) heldId = null
+        residents = friends.map { present.getValue(it.id) }
+        selected = friends.firstOrNull { it.id == selected?.id }
+        if (friends.none { it.id == heldId }) heldId = null
 
-        val newest = animals.lastOrNull { it.id !in existing } ?: return
+        val newest = friends.lastOrNull { it.id !in existing } ?: return
         val isFirstArrival = existing.isEmpty()
         newestId = newest.id
         focusOn(newest.id, isInstant = isFirstArrival)
@@ -158,7 +164,7 @@ class ParkState(private val random: Random = Random.Default) {
      */
     internal fun tapGround(wasMoving: Boolean) {
         when {
-            isListOpen || selectedAnimal != null -> closeCards()
+            isListOpen || selected != null -> closeCards()
             !wasMoving -> areControlsVisible = !areControlsVisible
         }
     }
@@ -217,19 +223,23 @@ class ParkState(private val random: Random = Random.Default) {
         heldOnScreen = onScreen
     }
 
-    internal fun drop() {
-        val id = heldId ?: return
+    /** 들고 있던 동물을 놓는다. 어느 동물이 어디에 자리 잡는지 돌려준다. */
+    internal fun drop(): Placement? {
+        val resident = held
         heldId = null
-        update(id) { it.release(random) }
+        if (resident == null) return null
+        val released = resident.release(random)
+        update(resident.id) { released }
+        return Placement(resident.id, (released.action as? ResidentAction.Returning)?.to ?: released.position)
     }
 
     // ===== 동물과 놀기 =====
 
     /** 동물을 고르면 말풍선으로 말을 건넨다. 이미 고른 동물을 다시 누르면 다른 말을 한다. */
     fun select(id: String) {
-        if (selectedAnimal?.id != id) closeCards()
+        if (selected?.id != id) closeCards()
         val resident = residents.firstOrNull { it.id == id } ?: return
-        selectedAnimal = resident.animal
+        selected = resident.friend
         say(resident.animal.messages)
         update(id) {
             // 놓을 수 없는 곳에서 돌아가던 중이면 도착할 자리에서 멈춘다
@@ -247,8 +257,8 @@ class ParkState(private val random: Random = Random.Default) {
     /** 열려 있는 카드나 목록을 닫는다. 멈춰 있던 동물은 다시 돌아다닌다. */
     fun closeCards() {
         isListOpen = false
-        val id = selectedAnimal?.id ?: return
-        selectedAnimal = null
+        val id = selected?.id ?: return
+        selected = null
         speech = null
         update(id) { if (it.action == ResidentAction.Attending) it.copy(action = idle(random)) else it }
     }
@@ -258,9 +268,9 @@ class ParkState(private val random: Random = Random.Default) {
     fun giveSnack() = react(ReactionKind.SNACK) { it.snackLines }
 
     private fun react(kind: ReactionKind, lines: (Animal) -> List<String>) {
-        val animal = selectedAnimal ?: return
-        say(lines(animal))
-        update(animal.id) { it.copy(reaction = Reaction(kind)) }
+        val friend = selected ?: return
+        say(lines(friend.animal))
+        update(friend.id) { it.copy(reaction = Reaction(kind)) }
     }
 
     private fun say(lines: List<String>) {
@@ -289,9 +299,16 @@ class ParkState(private val random: Random = Random.Default) {
         residents = residents.map { if (it.id == id) change(it) else it }
     }
 
-    private fun Animal.arrive(taken: List<MapPoint>) = ParkResident(
-        animal = this,
-        position = ParkMap.homeSpot(zone, taken),
+    /** 사용자가 옮겨 놓았던 자리. 지도가 바뀌어 설 수 없게 됐으면 가장 가까운 곳이다. */
+    private fun Friend.savedSpot(): MapPoint? {
+        val x = pet.x ?: return null
+        val y = pet.y ?: return null
+        return ParkMap.nearestStandable(animal.zone, MapPoint(x.toFloat(), y.toFloat()))
+    }
+
+    private fun Friend.arrive(taken: List<MapPoint>) = ParkResident(
+        friend = this,
+        position = savedSpot() ?: ParkMap.homeSpot(animal.zone, taken),
         facesRight = random.nextBoolean(),
         action = idle(random),
     )

@@ -54,13 +54,13 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jeepark.onestep.domain.model.Quest
 import com.jeepark.onestep.domain.model.assessmentState
-import com.jeepark.onestep.domain.rules.MAX_TIER
 import com.jeepark.onestep.domain.rules.needsAssessment
-import com.jeepark.onestep.ui.animal.AnimalRegistry
+import com.jeepark.onestep.ui.animal.friends
 import com.jeepark.onestep.ui.components.FlatCard
 import com.jeepark.onestep.ui.components.PrimaryPillButton
 import com.jeepark.onestep.ui.components.SecondaryPillButton
 import com.jeepark.onestep.ui.components.StarRating
+import com.jeepark.onestep.ui.components.pawPrintReward
 import com.jeepark.onestep.ui.components.dialogs.GiveUpReasonDialog
 import com.jeepark.onestep.ui.components.dialogs.QuestInputDialog
 import com.jeepark.onestep.ui.components.dialogs.QuestSuggestDialog
@@ -86,6 +86,8 @@ fun MainScreen(
     modifier: Modifier = Modifier,
     onNavigateToSetting: () -> Unit,
     onNavigateToInitQuestion: () -> Unit = {},
+    onNavigateToMeet: () -> Unit = {},
+    onNavigateToMembers: () -> Unit = {},
     isFullScreen: Boolean = false,
     onFullScreenChange: (Boolean) -> Unit = {},
 ) {
@@ -97,7 +99,8 @@ fun MainScreen(
     val activeQuest by vm.activeQuest.collectAsState()
     val isSavingQuest by vm.isSavingQuest.collectAsState()
     val loadError by vm.loadError.collectAsState()
-    val tier = (user?.tier ?: 0).coerceIn(0, MAX_TIER)
+    val isWelcoming by vm.isWelcoming.collectAsState()
+    val pets = user?.pets
     val park = viewModel<ParkViewModel>().park
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
@@ -109,10 +112,11 @@ fun MainScreen(
     var showGiveUpDialog  by remember { mutableStateOf(false) }
     var currentQuestIndex by remember { mutableStateOf(0) }
     var currentQuest      by remember { mutableStateOf<Quest?>(null) }
-    var showTierUp        by remember { mutableStateOf(false) }
     var questCardHeight   by remember { mutableStateOf(0.dp) }
 
-    LaunchedEffect(tier) { park.setAnimals(AnimalRegistry.unlockedAt(tier)) }
+    LaunchedEffect(pets) {
+        user?.let { current -> park.setFriends(current.friends().filter { it.pet.inPark }) }
+    }
 
     if (isFullScreen) HideSystemBars()
     // 화면에 들어오거나 전체 화면을 켜고 끌 때는 버튼이 보이는 상태로 시작한다
@@ -120,14 +124,7 @@ fun MainScreen(
 
     // 나중에 등록한 쪽이 먼저 받는다: 카드가 열려 있으면 카드부터 닫고, 그다음 전체 화면을 끝낸다
     BackHandler(enabled = isFullScreen) { onFullScreenChange(false) }
-    BackHandler(enabled = park.isListOpen || park.selectedAnimal != null) { park.closeCards() }
-
-    LaunchedEffect(showTierUp) {
-        if (showTierUp) {
-            snackbarHostState.showSnackbar("새 친구가 나타났어요!")
-            showTierUp = false
-        }
-    }
+    BackHandler(enabled = park.isListOpen || park.selected != null) { park.closeCards() }
 
     LaunchedEffect(loadError) {
         if (loadError != null) {
@@ -140,7 +137,7 @@ fun MainScreen(
     }
 
     // 설문 후 퀘스트 10개를 채우면 재설문으로 이동. 카운트 리셋은 설문 제출(저장소)에서 한 번에 처리된다.
-    // 완료 기록은 저장 확인 전에 사용자 상태로 먼저 돌아오므로, 저장이 끝난 뒤(완료 처리·티어업 안내 후)에 이동한다.
+    // 완료 기록은 저장 확인 전에 사용자 상태로 먼저 돌아오므로, 저장이 끝난 뒤(완료 처리 후)에 이동한다.
     LaunchedEffect(user, isSavingQuest) {
         if (!isSavingQuest && user?.let { needsAssessment(it.assessmentState()) } == true) onNavigateToInitQuestion()
     }
@@ -196,7 +193,7 @@ fun MainScreen(
                     )
                     .clip(if (isFullScreen) RectangleShape else ParkShape)
             ) {
-                ParkView(park = park, modifier = Modifier.fillMaxSize())
+                ParkView(park = park, modifier = Modifier.fillMaxSize(), onPetPlaced = vm::savePetPosition)
                 // 퀘스트 카드는 공원 아래쪽을 덮으므로 버튼을 그 위로 올린다
                 val coveredHeight =
                     if (activeQuest != null && !isFullScreen) questCardHeight - PARK_BOTTOM_INSET else 0.dp
@@ -220,17 +217,21 @@ fun MainScreen(
         }
 
         // 아래쪽 한 자리: 동물 목록 · 동물 카드 · 퀘스트 카드 · 퀘스트 버튼 중 하나. 전체 화면이거나 버튼을 숨겼으면 퀘스트도 숨긴다
-        val selectedAnimal = park.selectedAnimal
+        val selected = park.selected
         val quest = activeQuest
         Box(modifier = Modifier.align(Alignment.BottomCenter)) {
             when {
                 park.isListOpen -> AnimalListCard(
                     park     = park,
+                    onChangeMembers = {
+                        park.closeCards()
+                        onNavigateToMembers()
+                    },
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
                 )
-                selectedAnimal != null -> AnimalCard(
+                selected != null -> AnimalCard(
                     park     = park,
-                    animal   = selectedAnimal,
+                    friend   = selected,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
                 )
                 isFullScreen || !park.areControlsVisible -> Unit
@@ -264,6 +265,16 @@ fun MainScreen(
     }
 
     // ---- 다이얼로그 ----
+    if (isWelcoming) {
+        WelcomeDialog(
+            onMeet = {
+                vm.finishWelcome()
+                onNavigateToMeet()
+            },
+            onDismiss = vm::finishWelcome,
+        )
+    }
+
     if (showInputDialog) {
         QuestInputDialog(
             isLoading = isLoadingQuests,
@@ -315,7 +326,6 @@ fun MainScreen(
                     vm.saveCompletedQuest(
                         quest     = quest,
                         answer    = answer,
-                        onTierUp  = { showTierUp = true },
                         onSuccess = {
                             showVerifyDialog = false
                             vm.clearActiveQuest()
@@ -410,7 +420,7 @@ private fun ActiveQuestCard(
             ) {
                 StarRating(quest.difficulty, starSize = 18.sp)
                 Spacer(modifier = Modifier.weight(1f))
-                Text("+${quest.questEXP} XP", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = AmberText)
+                Text(pawPrintReward(quest.questEXP), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = AmberText)
             }
 
             Row(

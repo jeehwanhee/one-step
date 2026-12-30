@@ -20,8 +20,14 @@ private enum class Press { TAP, MOVED, PINCHED, CANCELED }
 /**
  * @param density 화면 1dp의 px 수. 여기에 공원의 확대 배율을 곱해 px을 지도 거리로 바꾼다.
  * @param onLift 동물을 들어 올린 순간(진동용).
+ * @param onPlace 동물을 옮겨 놓은 순간(자리 저장용).
  */
-internal suspend fun PointerInputScope.detectParkGestures(park: ParkState, density: Float, onLift: () -> Unit) {
+internal suspend fun PointerInputScope.detectParkGestures(
+    park: ParkState,
+    density: Float,
+    onLift: () -> Unit,
+    onPlace: (Placement) -> Unit,
+) {
     fun Offset.toMap() = (density * park.zoom).let { MapPoint(x / it, y / it) }
 
     awaitEachGesture {
@@ -34,7 +40,7 @@ internal suspend fun PointerInputScope.detectParkGestures(park: ParkState, densi
         when {
             press == Press.CANCELED -> Unit
             press == Press.TAP -> if (resident != null) park.select(resident.id) else park.tapGround(wasMoving)
-            press == Press.MOVED && resident != null && resident.id == park.selectedAnimal?.id ->
+            press == Press.MOVED && resident != null && resident.id == park.selected?.id ->
                 rub(down.id) { park.pet() }
             press == null && resident != null -> {
                 onLift()
@@ -43,7 +49,7 @@ internal suspend fun PointerInputScope.detectParkGestures(park: ParkState, densi
                     followPointer(down.id) { park.dragTo(it.position.toMap()) }
                 } finally {
                     // 화면이 사라지는 등 동작이 끊겨도 동물이 허공에 남지 않게 한다
-                    park.drop()
+                    park.drop()?.let(onPlace)
                 }
             }
             else -> moveMap(park, down) { it.toMap() }
