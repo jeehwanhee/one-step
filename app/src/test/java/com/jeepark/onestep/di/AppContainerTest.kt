@@ -2,6 +2,7 @@ package com.jeepark.onestep.di
 
 import com.jeepark.onestep.data.repository.FakeActiveQuestStore
 import com.jeepark.onestep.data.repository.FakeAuthRepository
+import com.jeepark.onestep.data.repository.FakePetRepository
 import com.jeepark.onestep.data.repository.FakeQuestRepository
 import com.jeepark.onestep.data.repository.FakeSettingsRepository
 import com.jeepark.onestep.data.repository.FakeUserRepository
@@ -31,6 +32,7 @@ class AppContainerTest {
         val container = AppContainer(
             createAuthRepository = auth.provider(),
             createUserRepository = users.provider(),
+            createPetRepository = { FakePetRepository(FakeUserRepository()) },
             createQuestRepository = quests.provider(),
             createActiveQuestStore = store.provider(),
             createSettingsRepository = settings.provider(),

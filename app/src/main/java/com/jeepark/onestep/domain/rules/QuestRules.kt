@@ -27,6 +27,9 @@ data class QuestCompletion(
     val newResultsQueue: List<Int>,
     val prevQuest: PrevQuest,
 ) {
+    /** 완료하고 받는 발자국. 퀘스트의 경험치와 같은 수다. */
+    val earnedPawPrints: Int get() = prevQuest.questEXP
+
     fun toPrevQuestMap(): Map<String, Any> = mapOf(
         PrevQuestFields.QUEST_NAME       to prevQuest.questName,
         PrevQuestFields.QUEST_EXP        to prevQuest.questEXP,

@@ -16,6 +16,8 @@ import com.jeepark.onestep.data.repository.ActiveQuestStore
 import com.jeepark.onestep.data.repository.AuthRepository
 import com.jeepark.onestep.data.repository.FirebaseAuthRepository
 import com.jeepark.onestep.data.repository.GeminiQuestRanker
+import com.jeepark.onestep.data.repository.PetRepository
+import com.jeepark.onestep.data.repository.PetRepositoryImpl
 import com.jeepark.onestep.data.repository.QuestRepository
 import com.jeepark.onestep.data.repository.QuestRepositoryImpl
 import com.jeepark.onestep.data.repository.SettingsRepository
@@ -37,6 +39,7 @@ import com.jeepark.onestep.platform.notification.WorkManagerNotificationSchedule
 class AppContainer(
     createAuthRepository: () -> AuthRepository,
     createUserRepository: () -> UserRepository,
+    createPetRepository: () -> PetRepository,
     createQuestRepository: () -> QuestRepository,
     createActiveQuestStore: () -> ActiveQuestStore,
     createSettingsRepository: () -> SettingsRepository,
@@ -44,6 +47,7 @@ class AppContainer(
 ) {
     val authRepository: AuthRepository by lazy(createAuthRepository)
     val userRepository: UserRepository by lazy(createUserRepository)
+    val petRepository: PetRepository by lazy(createPetRepository)
     val questRepository: QuestRepository by lazy(createQuestRepository)
     val activeQuestStore: ActiveQuestStore by lazy(createActiveQuestStore)
     val settingsRepository: SettingsRepository by lazy(createSettingsRepository)
@@ -74,6 +78,7 @@ class AppContainer(
             return AppContainer(
                 createAuthRepository = { auth },
                 createUserRepository = { UserRepositoryImpl(auth) },
+                createPetRepository = { PetRepositoryImpl(auth) },
                 createQuestRepository = {
                     QuestRepositoryImpl(
                         questsCache = versionedCache(FirestorePaths.QUESTS, FirestorePaths.QUESTS_META_DOC) {

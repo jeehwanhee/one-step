@@ -34,6 +34,11 @@ data class User(
     val tier: Int = 0,
     val progress: Int = 0,
 
+    /** 퀘스트를 완료하면 받고, 새 동물을 만날 때 쓰는 발자국. */
+    val pawPrints: Int = 0,
+    /** 만난 동물들. 키는 [Pet.id]. 한 마리의 값 하나만 따로 고칠 수 있도록 배열이 아니라 맵이다. */
+    val pets: Map<String, Pet> = emptyMap(),
+
     val lastAccessDate: Long = System.currentTimeMillis(), //최근 접속일
     val termAgreed: Boolean = true,
     val policyAgreed: Boolean = true,

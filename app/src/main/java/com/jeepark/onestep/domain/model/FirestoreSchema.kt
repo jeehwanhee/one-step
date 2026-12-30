@@ -32,6 +32,8 @@ object UserFields {
     const val QUESTS_SINCE_ASSESSMENT = "questsSinceAssessment"
     const val PROGRESS = "progress"
     const val TIER = "tier"
+    const val PAW_PRINTS = "pawPrints"
+    const val PETS = "pets"
     const val DIFFICULTY_QUEUE = "difficultyQueue"
     const val QUEST_RESULTS_QUEUE = "questResultsQueue"
     const val PREV_QUESTS = "prevQuests"
@@ -56,6 +58,17 @@ object QuestFields {
 object IsolatedRecordFields {
     const val SCORE = "score"
     const val RECORDED_AT = "recordedAt"
+}
+
+/** [Pet]의 필드 이름(`users.pets` 맵의 값). */
+object PetFields {
+    const val ID = "id"
+    const val ANIMAL_ID = "animalId"
+    const val NAME = "name"
+    const val MET_AT = "metAt"
+    const val IN_PARK = "inPark"
+    const val X = "x"
+    const val Y = "y"
 }
 
 /** [PrevQuest]의 필드 이름(`users.prevQuests` 배열의 원소). */
