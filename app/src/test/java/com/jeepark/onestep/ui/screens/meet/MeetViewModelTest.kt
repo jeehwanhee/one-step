@@ -49,6 +49,7 @@ class MeetViewModelTest {
 
         assertEquals("고양이", f.met.friend.name)
         assertEquals(1, f.met.ordinal)
+        assertEquals(f.met.friend.personality.id, f.met.friend.pet.personality) // 만날 때 성격도 정해져 저장된다
         assertEquals(15, f.viewModel.pawPrints.value)
         assertEquals(listOf(f.met.friend.pet), f.users.user!!.pets.values.toList())
     }

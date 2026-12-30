@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.sp
 import com.jeepark.onestep.ui.animal.AnimalImage
 import com.jeepark.onestep.ui.animal.Friend
 import com.jeepark.onestep.ui.components.FlatCard
+import com.jeepark.onestep.ui.components.PersonalityBadge
 import com.jeepark.onestep.ui.components.SecondaryPillButton
 import com.jeepark.onestep.ui.theme.HeadingText
 import com.jeepark.onestep.ui.theme.MutedText
@@ -47,9 +48,12 @@ fun AnimalCard(park: ParkState, friend: Friend, modifier: Modifier = Modifier) {
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(friend.name, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = HeadingText)
-                Text(friend.introduction(), fontSize = 12.sp, color = MutedText)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.weight(1f)) {
+                    Text(friend.name, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = HeadingText)
+                    Text(friend.animal.name, fontSize = 12.sp, color = MutedText)
+                }
+                PersonalityBadge(friend.personality)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PlayButton("쓰다듬기", Icons.Default.Favorite, Modifier.weight(1f)) { park.pet() }
@@ -59,8 +63,8 @@ fun AnimalCard(park: ParkState, friend: Friend, modifier: Modifier = Modifier) {
     }
 }
 
-/** 지어 준 이름만으로는 어떤 동물인지 알 수 없어서 함께 적는 "고양이 · 도도함". */
-private fun Friend.introduction(): String = "${animal.name} · ${animal.profile.personality}"
+/** 지어 준 이름만으로는 어떤 동물인지 알 수 없어서 함께 적는 "고양이 · 느긋함". */
+private fun Friend.introduction(): String = "${animal.name} · ${personality.label}"
 
 @Composable
 private fun PlayButton(label: String, icon: ImageVector, modifier: Modifier, onClick: () -> Unit) {

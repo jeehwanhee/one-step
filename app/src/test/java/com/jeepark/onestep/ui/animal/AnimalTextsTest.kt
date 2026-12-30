@@ -15,7 +15,6 @@ class AnimalTextsTest {
         뽑기 확률: 10
         사는 곳 종류: 땅과 연못
         빠르기: 34
-        성격: 호기심 많음
         좋아하는 것: 햇볕
         사는 곳: 언덕 위
 
@@ -48,7 +47,7 @@ class AnimalTextsTest {
             messages = listOf("안녕: 반가워!", "뭐 해?"),
             petLines = listOf("헤헤"),
             snackLines = listOf("냠냠"),
-            profile = AnimalProfile(personality = "호기심 많음", likes = "햇볕", habitat = "언덕 위"),
+            profile = AnimalProfile(likes = "햇볕", habitat = "언덕 위"),
         )
         assertEquals(listOf(expected), parse(sample))
     }
@@ -68,8 +67,8 @@ class AnimalTextsTest {
 
     @Test
     fun `잘못 적은 줄은 몇 번째 줄인지 알려 준다`() {
-        assertTrue(errorOf(sample.replace("- 헤헤", "헤헤")).contains("16번째 줄"))
-        assertTrue(errorOf(sample.replace("성격:", "성겪:")).contains("8번째 줄"))
+        assertTrue(errorOf(sample.replace("- 헤헤", "헤헤")).contains("15번째 줄"))
+        assertTrue(errorOf(sample.replace("좋아하는 것:", "조아하는 것:")).contains("8번째 줄"))
         assertTrue(errorOf("이름: 병아리").contains("1번째 줄"))
         assertTrue(errorOf("$sample\n[chick]").contains("두 번"))
     }

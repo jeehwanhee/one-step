@@ -215,11 +215,11 @@ class ParkStateTest {
             park.select(animal.id)
             park.pet()
             val first = park.line
-            assertTrue(animal.name, first in animal.petLines)
+            assertTrue(animal.name, first in park.selected!!.petLines)
             park.pet()
             assertNotEquals(animal.name, first, park.line)
             park.giveSnack()
-            assertTrue(animal.name, park.line in animal.snackLines)
+            assertTrue(animal.name, park.line in park.selected!!.snackLines)
         }
     }
 
@@ -275,7 +275,7 @@ class ParkStateTest {
         val park = park()
         park.select(AnimalIds.CAT)
         val first = park.speech!!.text
-        assertTrue(first in park.selected!!.animal.messages)
+        assertTrue(first in park.selected!!.messages)
         park.run(4f)
         assertNull(park.speech)
 

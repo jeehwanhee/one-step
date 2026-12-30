@@ -10,6 +10,10 @@ private const val ANIMAL_TEXT_FILE = "animal_texts.txt"
 
 private const val MAX_DRAW_WEIGHT = 1000
 
+internal const val DRAW_WEIGHT_RULE = "0부터 ${MAX_DRAW_WEIGHT}까지의 숫자"
+
+internal fun toDrawWeight(line: String): Int? = line.toIntOrNull()?.takeIf { it in 0..MAX_DRAW_WEIGHT }
+
 /** 그림 파일 이름과 저장 데이터에 쓰이므로 영어 소문자·숫자·밑줄만 받는다. */
 private val ID_PATTERN = Regex("[a-z][a-z0-9_]*")
 
@@ -28,7 +32,7 @@ internal fun parseAnimals(text: String, spriteOf: (String) -> PixelSprite): List
     parseTextSections(
         fileName = ANIMAL_TEXT_FILE,
         text = text,
-        singleKeys = setOf("이름", "해금 레벨", "뽑기 확률", "사는 곳 종류", "빠르기", "크기", "성격", "좋아하는 것", "사는 곳"),
+        singleKeys = setOf("이름", "해금 레벨", "뽑기 확률", "사는 곳 종류", "빠르기", "크기", "좋아하는 것", "사는 곳"),
         listKeys = setOf("말 걸기", "쓰다듬기", "간식 주기"),
     ).map { (id, section) ->
         require(ID_PATTERN.matches(id)) { "$ANIMAL_TEXT_FILE [$id]: 영어 소문자, 숫자, 밑줄로 적어야 합니다" }
@@ -38,9 +42,7 @@ internal fun parseAnimals(text: String, spriteOf: (String) -> PixelSprite): List
             unlockTier = section.value("해금 레벨", "0부터 ${MAX_TIER}까지의 숫자") { line ->
                 line.toIntOrNull()?.takeIf { it in 0..MAX_TIER }
             },
-            drawWeight = section.value("뽑기 확률", "0부터 ${MAX_DRAW_WEIGHT}까지의 숫자") { line ->
-                line.toIntOrNull()?.takeIf { it in 0..MAX_DRAW_WEIGHT }
-            },
+            drawWeight = section.value("뽑기 확률", DRAW_WEIGHT_RULE, ::toDrawWeight),
             sprite = spriteOf(id),
             zone = section.value("사는 곳 종류", ZONES.keys.joinToString(" / ")) { ZONES[it] },
             walkSpeed = section.value("빠르기", "0 이상의 숫자") { line ->
@@ -53,7 +55,6 @@ internal fun parseAnimals(text: String, spriteOf: (String) -> PixelSprite): List
             petLines = section.lines("쓰다듬기"),
             snackLines = section.lines("간식 주기"),
             profile = AnimalProfile(
-                personality = section.line("성격"),
                 likes = section.line("좋아하는 것"),
                 habitat = section.line("사는 곳"),
             ),

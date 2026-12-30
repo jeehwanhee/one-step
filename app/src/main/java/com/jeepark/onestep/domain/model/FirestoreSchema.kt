@@ -69,6 +69,7 @@ object PetFields {
     const val IN_PARK = "inPark"
     const val X = "x"
     const val Y = "y"
+    const val PERSONALITY = "personality"
 }
 
 /** [PrevQuest]의 필드 이름(`users.prevQuests` 배열의 원소). */

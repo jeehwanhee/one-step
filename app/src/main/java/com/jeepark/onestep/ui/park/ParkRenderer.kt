@@ -13,14 +13,14 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import com.jeepark.onestep.ui.animal.AnimalZone
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -89,8 +89,18 @@ private fun MapProp.standing(image: ImageBitmap, width: Float, height: Float) =
 
 // ===== 동물 =====
 
-/** 그림 한 장으로 움직임을 나타내는 변형 값. */
-private data class Pose(val lift: Float = 0f, val tilt: Float = 0f, val scaleX: Float = 1f, val scaleY: Float = 1f)
+/**
+ * 그림 한 장으로 움직임을 나타내는 변형 값.
+ * @param tilt 발끝을 축으로 기운 각도.
+ * @param flip 몸 가운데를 축으로 돈 각도. 180이면 거꾸로 서 있다.
+ */
+private data class Pose(
+    val lift: Float = 0f,
+    val tilt: Float = 0f,
+    val scaleX: Float = 1f,
+    val scaleY: Float = 1f,
+    val flip: Float = 0f,
+)
 
 private fun ParkResident.pose(clock: Float): Pose {
     val current = action
@@ -103,6 +113,15 @@ private fun ParkResident.pose(clock: Float): Pose {
         is ResidentAction.Resting ->
             if (animal.zone == AnimalZone.SKY || animal.zone == AnimalZone.SEA) breathing(clock)
             else Pose(scaleX = 1.06f, scaleY = 0.84f)
+        is ResidentAction.Playing -> {
+            val turn = current.elapsed / current.trick.seconds * PI.toFloat()
+            when (current.trick) {
+                Trick.HOP -> Pose(lift = abs(sin(turn * HOPS)) * 26f)
+                // 좌우 폭을 줄였다 뒤집어서 몸을 돌리는 것처럼 보인다. 끝나면 처음 방향이다
+                Trick.SPIN -> Pose(lift = abs(sin(turn)) * 10f, scaleX = cos(turn * 2 * SPINS))
+                Trick.HANDSTAND -> handstand(current.elapsed)
+            }
+        }
         is ResidentAction.Returning -> Pose(lift = sin(current.elapsed / HOP_SECONDS * PI.toFloat()) * 60f)
         ResidentAction.Held -> Pose(lift = 20f, tilt = sin(clock * 6f) * 4f, scaleX = 1.12f, scaleY = 1.12f)
         ResidentAction.Attending, is ResidentAction.Idle -> breathing(clock)
@@ -110,6 +129,16 @@ private fun ParkResident.pose(clock: Float): Pose {
     val bounce = reaction?.let { abs(sin(it.elapsed * BOUNCE_SPEED)) * BOUNCE_HEIGHT * (1f - it.elapsed / REACTION_SECONDS) } ?: 0f
     val flying = if (animal.zone == AnimalZone.SKY) altitude + sin(clock * 3f) * 4f else 0f
     return base.copy(lift = base.lift + bounce + flying)
+}
+
+/** 훌쩍 거꾸로 서서 비틀비틀 버티다가 다시 내려온다. */
+private fun handstand(elapsed: Float): Pose {
+    val untilEnd = Trick.HANDSTAND.seconds - elapsed
+    val upsideDown = (minOf(elapsed, untilEnd) / FLIP_SECONDS).coerceIn(0f, 1f)
+    return Pose(
+        lift = sin(upsideDown * PI.toFloat()) * 14f,
+        flip = upsideDown * 180f + if (upsideDown == 1f) sin((elapsed - FLIP_SECONDS) * 7f) * 6f else 0f,
+    )
 }
 
 private fun ParkResident.breathing(clock: Float) = Pose(scaleY = 1f + sin(clock * 2.4f + id.hashCode() % 7) * 0.02f)
@@ -125,16 +154,19 @@ private fun DrawScope.drawResident(images: ParkImages, resident: ParkResident, s
     val body = Offset(foot.x, foot.y - pose.lift * scale)
     // 스프라이트 원본은 모두 왼쪽을 본다
     val mirror = if (resident.facesRight) -1f else 1f
-    rotate(pose.tilt, pivot = body) {
-        scale(pose.scaleX * mirror, pose.scaleY, pivot = body) {
-            drawImage(
-                image = sprite.image,
-                dstOffset = IntOffset((body.x - width / 2).roundToInt(), (body.y - resident.height * scale).roundToInt()),
-                dstSize = IntSize(width.roundToInt(), height.roundToInt()),
-                colorFilter = images.animalFilter,
-                filterQuality = FilterQuality.None,
-            )
-        }
+    val middle = Offset(body.x, body.y - resident.height * scale / 2)
+    withTransform({
+        rotate(pose.flip, pivot = middle)
+        rotate(pose.tilt, pivot = body)
+        scale(pose.scaleX * mirror, pose.scaleY, pivot = body)
+    }) {
+        drawImage(
+            image = sprite.image,
+            dstOffset = IntOffset((body.x - width / 2).roundToInt(), (body.y - resident.height * scale).roundToInt()),
+            dstSize = IntSize(width.roundToInt(), height.roundToInt()),
+            colorFilter = images.animalFilter,
+            filterQuality = FilterQuality.None,
+        )
     }
     resident.reaction?.let { drawReaction(it, resident, Offset(body.x, body.y - resident.height * scale), scale) }
 }
@@ -204,6 +236,9 @@ private fun DrawScope.drawMapImage(image: ImageBitmap, topLeft: MapPoint, width:
 }
 
 private const val STRIDE = 22f
+private const val HOPS = 3
+private const val SPINS = 2
+private const val FLIP_SECONDS = 0.45f
 
 // 쓰다듬거나 간식을 줬을 때 살짝 들썩이는 높이(dp)와 빠르기
 private const val BOUNCE_HEIGHT = 4f

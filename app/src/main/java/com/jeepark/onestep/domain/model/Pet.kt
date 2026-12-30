@@ -11,6 +11,7 @@ import com.google.firebase.firestore.IgnoreExtraProperties
  * @param metAt 만난 시각(epoch ms). 목록은 이 순서다.
  * @param inPark 공원에 나와 있는지. false면 쉬고 있다.
  * @param x 사용자가 옮겨 놓은 자리(지도 좌표, dp). 옮긴 적이 없으면 null이고 앱이 자리를 정한다.
+ * @param personality 성격. personality_texts.txt의 [제목]과 같다. 성격이 생기기 전에 만난 동물은 비어 있다.
  */
 @IgnoreExtraProperties
 data class Pet(
@@ -21,6 +22,7 @@ data class Pet(
     val inPark: Boolean = true,
     val x: Double? = null,
     val y: Double? = null,
+    val personality: String = "",
 )
 
 /** 만난 순서대로 늘어놓은 동물들. */

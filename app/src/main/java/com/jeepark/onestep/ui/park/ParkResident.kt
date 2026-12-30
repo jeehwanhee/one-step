@@ -2,8 +2,11 @@ package com.jeepark.onestep.ui.park
 
 import com.jeepark.onestep.ui.animal.Animal
 import com.jeepark.onestep.ui.animal.AnimalZone
+import com.jeepark.onestep.ui.animal.Company
 import com.jeepark.onestep.ui.animal.Friend
+import com.jeepark.onestep.ui.animal.Movement
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
@@ -19,7 +22,10 @@ internal const val FLYING_HEIGHT = 34f
 internal sealed interface ResidentAction {
     data class Idle(val remaining: Float) : ResidentAction
     data class Resting(val remaining: Float) : ResidentAction
-    data class Walking(val target: MapPoint, val walked: Float = 0f) : ResidentAction
+    /** @param pace 평소 걸음에 곱하는 빠르기. 느닷없이 달릴 때 1보다 크다. */
+    data class Walking(val target: MapPoint, val walked: Float = 0f, val pace: Float = 1f) : ResidentAction
+    /** 엉뚱한 친구가 제자리에서 장난치는 중. */
+    data class Playing(val trick: Trick, val elapsed: Float = 0f) : ResidentAction
     /** 사용자가 골라서 이쪽을 보고 멈춰 있다. */
     data object Attending : ResidentAction
     /** 사용자가 들고 있다. */
@@ -27,6 +33,9 @@ internal sealed interface ResidentAction {
     /** 살 수 없는 곳에 놓여 알맞은 자리로 뛰어 돌아가는 중. */
     data class Returning(val from: MapPoint, val to: MapPoint, val elapsed: Float = 0f) : ResidentAction
 }
+
+/** 제자리에서 폴짝폴짝 뛰거나, 빙글 돌거나, 물구나무를 선다. [seconds] 동안 한다. */
+internal enum class Trick(val seconds: Float) { HOP(1.2f), SPIN(1.2f), HANDSTAND(2.8f) }
 
 internal enum class ReactionKind { PET, SNACK }
 
@@ -77,16 +86,26 @@ internal data class ParkResident(
     }
 }
 
-/** [seconds]만큼 시간이 지난 뒤의 상태. */
-internal fun ParkResident.advance(seconds: Float, random: Random): ParkResident {
+/**
+ * [seconds]만큼 시간이 지난 뒤의 상태.
+ * @param everyone 함께 있는 동물들(자신이 들어 있어도 된다). 다가가거나 피하는 성격이 갈 곳을 고를 때 본다.
+ */
+internal fun ParkResident.advance(
+    seconds: Float,
+    random: Random,
+    everyone: List<ParkResident> = emptyList(),
+): ParkResident {
     val reacted = copy(reaction = reaction?.advance(seconds))
     return when (val current = action) {
         is ResidentAction.Idle ->
             if (current.remaining > seconds) reacted.copy(action = current.copy(remaining = current.remaining - seconds))
-            else reacted.chooseNextAction(random)
+            else reacted.chooseNextAction(random, everyone.filter { it.id != id }.map { it.position })
         is ResidentAction.Resting ->
             if (current.remaining > seconds) reacted.copy(action = current.copy(remaining = current.remaining - seconds))
-            else reacted.copy(action = idle(random))
+            else reacted.copy(action = pause(random))
+        is ResidentAction.Playing ->
+            if (current.elapsed + seconds < current.trick.seconds) reacted.copy(action = current.copy(elapsed = current.elapsed + seconds))
+            else reacted.copy(action = pause(random))
         is ResidentAction.Walking -> reacted.walk(current, seconds, random)
         is ResidentAction.Returning -> reacted.hopBack(current, seconds, random)
         ResidentAction.Attending, ResidentAction.Held -> reacted
@@ -102,28 +121,64 @@ internal fun ParkResident.release(random: Random): ParkResident {
 
 internal fun idle(random: Random) = ResidentAction.Idle(1f + random.nextFloat() * 3f)
 
-private fun ParkResident.chooseNextAction(random: Random): ParkResident {
-    // 스스로 움직이지 않는 동물은 늘 같은 모습으로 앉아 있다
-    if (animal.walkSpeed == 0f) return copy(action = idle(random))
-    if (random.nextFloat() < REST_CHANCE) return copy(action = ResidentAction.Resting(3f + random.nextFloat() * 4f))
-    repeat(TARGET_ATTEMPTS) {
-        val angle = random.nextFloat() * 2 * PI
-        val distance = 60f + random.nextFloat() * 160f
-        val target = position + MapPoint(cos(angle).toFloat(), sin(angle).toFloat()) * distance
-        if (ParkMap.isClearPath(animal.zone, position, target)) {
-            return copy(action = ResidentAction.Walking(target), facesRight = target.x >= position.x)
-        }
+private val ParkResident.movement: Movement get() = friend.personality.movement
+
+/** 성격에 맞는 시간만큼 멈춰 서 있기. */
+private fun ParkResident.pause(random: Random): ResidentAction.Idle =
+    idle(random).let { it.copy(remaining = it.remaining * movement.pause) }
+
+private fun playTrick(random: Random) = ResidentAction.Playing(Trick.entries.random(random))
+
+private fun ParkResident.chooseNextAction(random: Random, others: List<MapPoint>): ParkResident {
+    if (random.nextFloat() < movement.trickChance) {
+        val canDash = animal.walkSpeed > 0f && random.nextFloat() < DASH_CHANCE
+        return if (canDash) startWalking(random, others, pace = DASH_PACE) else copy(action = playTrick(random))
     }
-    return copy(action = idle(random))
+    // 스스로 움직이지 않는 동물은 늘 같은 모습으로 앉아 있다
+    if (animal.walkSpeed == 0f) return copy(action = pause(random))
+    if (random.nextFloat() < movement.restChance) {
+        return copy(action = ResidentAction.Resting((3f + random.nextFloat() * 4f) * movement.pause))
+    }
+    val neighbor = others.minByOrNull { it.distanceTo(position) }
+    val isTogether = neighbor != null && neighbor.distanceTo(position) < TOGETHER_DISTANCE
+    if (movement.company == Company.SEEKS && isTogether && random.nextFloat() < STAY_CHANCE) {
+        return copy(action = pause(random), facesRight = checkNotNull(neighbor).x >= position.x)
+    }
+    return startWalking(random, others)
+}
+
+private fun ParkResident.startWalking(random: Random, others: List<MapPoint>, pace: Float = 1f): ParkResident {
+    val targets = generateSequence { randomTarget(random) }.take(TARGET_ATTEMPTS)
+        .filter { ParkMap.isClearPath(animal.zone, position, it) }
+    fun distanceToOthers(point: MapPoint) = others.minOfOrNull { it.distanceTo(point) } ?: Float.MAX_VALUE
+    val target = when (movement.company) {
+        Company.ANY -> targets.firstOrNull()
+        // 충분히 떨어져 있으면 더 멀리 가려고 구석으로 몰리지 않는다
+        Company.KEEPS_AWAY -> targets.maxByOrNull { distanceToOthers(it).coerceAtMost(ALONE_DISTANCE) }
+        // 겹쳐 서지 않고 바로 옆에 선다
+        Company.SEEKS -> targets.minByOrNull { abs(distanceToOthers(it) - BESIDE_DISTANCE) }
+    } ?: return copy(action = pause(random))
+    return copy(action = ResidentAction.Walking(target, pace = pace), facesRight = target.x >= position.x)
+}
+
+private fun ParkResident.randomTarget(random: Random): MapPoint {
+    val angle = random.nextFloat() * 2 * PI
+    val range = movement.distance
+    val distance = range.start + random.nextFloat() * (range.endInclusive - range.start)
+    return position + MapPoint(cos(angle).toFloat(), sin(angle).toFloat()) * distance
 }
 
 private fun ParkResident.walk(walking: ResidentAction.Walking, seconds: Float, random: Random): ParkResident {
+    // 엉뚱한 친구는 걷다가도 갑자기 멈춰서 장난친다
+    if (random.nextFloat() < movement.trickChance * MID_WALK_TRICKS_PER_SECOND * seconds) {
+        return copy(action = playTrick(random))
+    }
     val remaining = position.distanceTo(walking.target)
-    val step = animal.walkSpeed * seconds
-    if (remaining <= step) return copy(position = walking.target, action = idle(random))
+    val step = animal.walkSpeed * movement.speed * walking.pace * seconds
+    if (remaining <= step) return copy(position = walking.target, action = pause(random))
     val next = position + (walking.target - position) * (step / remaining)
     // 출발 전에 길을 띄엄띄엄 확인하므로, 나무 모서리에 닿을 것 같으면 그 앞에서 멈춘다
-    if (!ParkMap.canStand(animal.zone, next)) return copy(action = idle(random))
+    if (!ParkMap.canStand(animal.zone, next)) return copy(action = pause(random))
     return copy(
         position = next,
         action = walking.copy(walked = walking.walked + step),
@@ -144,5 +199,13 @@ private fun Reaction.advance(seconds: Float): Reaction? =
 
 internal const val HOP_SECONDS = 0.6f
 internal const val REACTION_SECONDS = 1.4f
-private const val REST_CHANCE = 0.25f
+private const val DASH_CHANCE = 0.35f
+private const val DASH_PACE = 2.5f
+private const val MID_WALK_TRICKS_PER_SECOND = 0.3f
+
+// 다른 동물과의 거리(지도 dp)
+private const val BESIDE_DISTANCE = 65f
+private const val TOGETHER_DISTANCE = 100f
+private const val ALONE_DISTANCE = 200f
+private const val STAY_CHANCE = 0.6f
 private const val TARGET_ATTEMPTS = 12

@@ -1,6 +1,5 @@
 package com.jeepark.onestep.ui.screens.collection
 
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,12 +17,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jeepark.onestep.domain.rules.QuestDate
 import com.jeepark.onestep.ui.animal.AnimalImage
 import com.jeepark.onestep.ui.animal.Friend
 import com.jeepark.onestep.ui.components.FlatCard
+import com.jeepark.onestep.ui.components.PersonalityBadge
 import com.jeepark.onestep.ui.theme.HeadingText
 import com.jeepark.onestep.ui.theme.MutedText
 import com.jeepark.onestep.ui.theme.SecondaryBackground
@@ -73,7 +74,13 @@ fun AnimalProfileCard(
                 }
             }
 
-            ProfileInfoRow(label = "성격", value = profile.personality)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp)
+            ) {
+                Text(text = "성격", fontSize = 12.5.sp, color = MutedText, modifier = Modifier.weight(1f))
+                PersonalityBadge(friend.personality)
+            }
             ProfileInfoRow(label = "좋아하는 것", value = profile.likes)
             ProfileInfoRow(label = "사는 곳", value = profile.habitat)
         }

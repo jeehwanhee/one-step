@@ -71,6 +71,7 @@ import com.jeepark.onestep.ui.components.BackTitleBar
 import com.jeepark.onestep.ui.components.ButtonShape
 import com.jeepark.onestep.ui.components.FlatCard
 import com.jeepark.onestep.ui.components.PawPrintCount
+import com.jeepark.onestep.ui.components.PersonalityBadge
 import com.jeepark.onestep.ui.components.PrimaryPillButton
 import com.jeepark.onestep.ui.components.SecondaryPillButton
 import com.jeepark.onestep.ui.park.BushSprite
@@ -244,7 +245,7 @@ internal fun MetContent(met: MeetStage.Met, onDone: (name: String) -> Unit) {
                     ) {
                         FlatCard(cornerRadius = 14.dp) {
                             Text(
-                                "\"${animal.messages.first()}\"",
+                                "\"${met.friend.personality.messages.first()}\"",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = HeadingText,
@@ -259,15 +260,18 @@ internal fun MetContent(met: MeetStage.Met, onDone: (name: String) -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 16.dp)
             ) {
-                Text(
-                    metBadge(animal.name, met.ordinal),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White,
-                    modifier = Modifier
-                        .background(if (met.ordinal <= 1) AmberText else MutedText, RoundedCornerShape(50))
-                        .padding(horizontal = 12.dp, vertical = 3.dp)
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        metBadge(animal.name, met.ordinal),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        modifier = Modifier
+                            .background(if (met.ordinal <= 1) AmberText else MutedText, RoundedCornerShape(50))
+                            .padding(horizontal = 12.dp, vertical = 3.dp)
+                    )
+                    PersonalityBadge(met.friend.personality)
+                }
                 Title(metTitle(animal.name, met.ordinal), Modifier.padding(top = 6.dp), fontSize = 22)
             }
             NameField(name, onNameChange = { name = limitPetName(it) })

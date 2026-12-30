@@ -39,7 +39,6 @@ enum class AnimalZone {
 
 /** 친구들 화면의 동물 프로필 카드에 표시되는 정보. */
 data class AnimalProfile(
-    val personality: String,
     val likes: String,
     val habitat: String,
 )

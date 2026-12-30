@@ -5,7 +5,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.jeepark.onestep.ui.animal.Animal
 import com.jeepark.onestep.ui.animal.Friend
 import kotlin.math.exp
 import kotlin.random.Random
@@ -109,7 +108,7 @@ class ParkState(private val random: Random = Random.Default) {
 
     internal fun tick(seconds: Float) {
         moveCamera(seconds)
-        residents = residents.map { it.advance(seconds, random) }
+        residents = residents.map { it.advance(seconds, random, everyone = residents) }
         followFinger(seconds)
         speech = speech?.advance(seconds)
         if (isMinimapVisible) {
@@ -240,7 +239,7 @@ class ParkState(private val random: Random = Random.Default) {
         if (selected?.id != id) closeCards()
         val resident = residents.firstOrNull { it.id == id } ?: return
         selected = resident.friend
-        say(resident.animal.messages)
+        say(resident.friend.messages)
         update(id) {
             // 놓을 수 없는 곳에서 돌아가던 중이면 도착할 자리에서 멈춘다
             val spot = (it.action as? ResidentAction.Returning)?.to ?: it.position
@@ -267,9 +266,9 @@ class ParkState(private val random: Random = Random.Default) {
 
     fun giveSnack() = react(ReactionKind.SNACK) { it.snackLines }
 
-    private fun react(kind: ReactionKind, lines: (Animal) -> List<String>) {
+    private fun react(kind: ReactionKind, lines: (Friend) -> List<String>) {
         val friend = selected ?: return
-        say(lines(friend.animal))
+        say(lines(friend))
         update(friend.id) { it.copy(reaction = Reaction(kind)) }
     }
 
