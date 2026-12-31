@@ -80,13 +80,6 @@ internal fun AccessoryShelf(state: ShopState, vm: ShopViewModel, modifier: Modif
             }
             Spacer(Modifier.height(12.dp))
         }
-        Text(
-            "하나를 한 친구가 써요. 같은 것을 여러 개 살 수도 있어요",
-            fontSize = 12.sp,
-            color = MutedText,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth()
-        )
     }
 
     val opened = openedId?.let(AccessoryRegistry::get) ?: return
