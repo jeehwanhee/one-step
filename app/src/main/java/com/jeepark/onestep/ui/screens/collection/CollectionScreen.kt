@@ -25,8 +25,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.jeepark.onestep.ui.components.HeaderTabs
 import com.jeepark.onestep.ui.components.PawPrintCount
-import com.jeepark.onestep.ui.components.SegmentedTabs
 import com.jeepark.onestep.ui.screens.meet.MeetTab
 import com.jeepark.onestep.ui.theme.CreamBackground
 import com.jeepark.onestep.ui.theme.CreamSurface
@@ -34,7 +34,12 @@ import com.jeepark.onestep.ui.theme.HeadingText
 import com.jeepark.onestep.ui.theme.PrimaryGreen
 
 /** 친구들 화면 안에서 오가는 탭. */
-enum class FriendsTab(val label: String) { FRIENDS("내 친구"), GUIDE("도감"), MEET("만나기") }
+enum class FriendsTab(val label: String) {
+    FRIENDS("내 친구"), GUIDE("도감"), MEET("만나기");
+
+    /** 오른쪽 탭. 맨 오른쪽이면 처음으로 돌아간다. */
+    fun next(): FriendsTab = entries[(ordinal + 1) % entries.size]
+}
 
 /** 친구들 화면: 만난 친구들을 보고, 도감을 채우고, 새 친구를 만나러 간다. */
 @Composable
@@ -72,15 +77,8 @@ fun CollectionScreen(
                 .background(CreamBackground)
         ) {
             // 헤더는 고정 (스크롤 영향 없음)
-            CollectionHeader(pawPrints = user?.pawPrints)
+            CollectionHeader(pawPrints = user?.pawPrints, selectedTab = selectedTab, onSelectTab = onSelectTab)
 
-            SegmentedTabs(
-                tabs     = FriendsTab.entries,
-                selected = selectedTab,
-                label    = { it.label },
-                onSelect = onSelectTab,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp)
-            )
             val content = Modifier.weight(1f)
             when (selectedTab) {
                 FriendsTab.FRIENDS -> MyFriendsTab(friends, completedQuests, content)
@@ -107,22 +105,32 @@ fun CollectionScreen(
 // ===== 헤더 =====
 
 @Composable
-private fun CollectionHeader(pawPrints: Int?) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
+private fun CollectionHeader(pawPrints: Int?, selectedTab: FriendsTab, onSelectTab: (FriendsTab) -> Unit) {
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .background(CreamSurface)
-            .padding(start = 20.dp, end = 8.dp, top = 24.dp, bottom = 20.dp)
-            .heightIn(min = 40.dp)
     ) {
-        Text(
-            text       = "친구들",
-            fontSize   = 20.sp,
-            fontWeight = FontWeight.Bold,
-            color      = HeadingText,
-            modifier   = Modifier.weight(1f)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 20.dp, end = 8.dp, top = 24.dp, bottom = 8.dp)
+                .heightIn(min = 40.dp)
+        ) {
+            Text(
+                text       = "친구들",
+                fontSize   = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color      = HeadingText,
+                modifier   = Modifier.weight(1f)
+            )
+            pawPrints?.let { PawPrintCount(it, backgroundColor = Color.Transparent) }
+        }
+        HeaderTabs(
+            labels        = FriendsTab.entries.map { it.label },
+            selectedIndex = selectedTab.ordinal,
+            onSelect      = { onSelectTab(FriendsTab.entries[it]) }
         )
-        pawPrints?.let { PawPrintCount(it, backgroundColor = Color.Transparent) }
     }
 }

@@ -41,7 +41,8 @@ fun NavHostController.navigateToTab(route: String) = navigate(route) {
 fun OneStepBottomBar(
     navController: NavHostController,
     currentRoute: String?,
-    onReselectFootprints: () -> Unit = {}
+    onReselectFootprints: () -> Unit = {},
+    onReselectFriends: () -> Unit = {}
 ) {
     NavigationBar(containerColor = CreamSurface) {
         bottomNavItems.forEach { item ->
@@ -50,8 +51,11 @@ fun OneStepBottomBar(
                 selected = selected,
                 onClick = {
                     if (selected) {
-                        // 이미 발자취 화면에 있을 때 다시 누르면 이전 퀘스트/통계 탭을 토글
-                        if (item.route == "completed") onReselectFootprints()
+                        // 이미 보고 있는 화면의 버튼을 다시 누르면 그 화면 안의 탭을 넘긴다
+                        when (item.route) {
+                            "completed" -> onReselectFootprints()
+                            "progress" -> onReselectFriends()
+                        }
                     } else {
                         navController.navigateToTab(item.route)
                     }

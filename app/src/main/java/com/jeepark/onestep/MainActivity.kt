@@ -115,7 +115,7 @@ fun MyNavGraph() {
     // 발자취 화면에 있는 상태에서 발자취 버튼을 다시 누르면 탭이 토글된다.
     var footprintsTab by remember { mutableIntStateOf(1) }
 
-    // 친구들 화면에서 보고 있는 탭. 새 친구를 만나고 나면 내 친구 탭으로 바꾼다.
+    // 친구들 화면에서 보고 있는 탭. 친구들 버튼을 다시 누르면 다음 탭으로 넘어가고, 새 친구를 만나고 나면 내 친구 탭으로 바꾼다.
     var friendsTab by rememberSaveable { mutableStateOf(FriendsTab.FRIENDS) }
 
     // 메인 화면에서 공원만 크게 보는 중인지. 하단 탭도 함께 숨긴다.
@@ -129,7 +129,8 @@ fun MyNavGraph() {
                 OneStepBottomBar(
                     navController = navController,
                     currentRoute = currentRoute,
-                    onReselectFootprints = { footprintsTab = if (footprintsTab == 0) 1 else 0 }
+                    onReselectFootprints = { footprintsTab = if (footprintsTab == 0) 1 else 0 },
+                    onReselectFriends = { friendsTab = friendsTab.next() }
                 )
             }
         }
