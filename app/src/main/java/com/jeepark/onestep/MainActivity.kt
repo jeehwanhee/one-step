@@ -38,12 +38,15 @@ import com.jeepark.onestep.ui.components.navigateToTab
 import com.jeepark.onestep.ui.screens.auth.AuthScreen
 import com.jeepark.onestep.ui.screens.collection.CollectionScreen
 import com.jeepark.onestep.ui.screens.collection.FriendsTab
+import com.jeepark.onestep.ui.screens.collection.GuideScreen
 import com.jeepark.onestep.ui.screens.footprints.FootprintsScreen
 import com.jeepark.onestep.ui.screens.main.MainScreen
 import com.jeepark.onestep.ui.screens.meet.MeetScreen
 import com.jeepark.onestep.ui.screens.meet.MeetViewModel
 import com.jeepark.onestep.ui.screens.members.MembersScreen
 import com.jeepark.onestep.ui.screens.settings.SettingScreen
+import com.jeepark.onestep.ui.screens.shop.ShopScreen
+import com.jeepark.onestep.ui.screens.shop.ShopTab
 import com.jeepark.onestep.ui.screens.signup.SignupScreen
 import com.jeepark.onestep.ui.screens.start.InitScreen
 import com.jeepark.onestep.ui.screens.survey.InitQuestionScreen
@@ -109,14 +112,25 @@ fun MyNavGraph() {
     }
 
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
-    val bottomBarRoutes = setOf("main", "progress", "completed")
+    val bottomBarRoutes = setOf("main", "progress", "shop", "guide", "completed")
 
     // 발자취 탭(이전 퀘스트/통계): 처음 진입 시 통계가 먼저 보이고,
     // 발자취 화면에 있는 상태에서 발자취 버튼을 다시 누르면 탭이 토글된다.
     var footprintsTab by remember { mutableIntStateOf(1) }
 
-    // 친구들 화면에서 보고 있는 탭. 친구들 버튼을 다시 누르면 다음 탭으로 넘어가고, 새 친구를 만나고 나면 내 친구 탭으로 바꾼다.
+    // 친구들·가게 화면에서 보고 있는 탭. 하단의 같은 버튼을 다시 누르면 다음 탭으로 넘어간다.
     var friendsTab by rememberSaveable { mutableStateOf(FriendsTab.FRIENDS) }
+    var shopTab by rememberSaveable { mutableStateOf(ShopTab.MEET) }
+
+    fun goToFriends() {
+        friendsTab = FriendsTab.FRIENDS
+        navController.navigateToTab("progress")
+    }
+
+    fun goToShop(tab: ShopTab) {
+        shopTab = tab
+        navController.navigateToTab("shop")
+    }
 
     // 메인 화면에서 공원만 크게 보는 중인지. 하단 탭도 함께 숨긴다.
     var isParkFullScreen by rememberSaveable { mutableStateOf(false) }
@@ -129,8 +143,13 @@ fun MyNavGraph() {
                 OneStepBottomBar(
                     navController = navController,
                     currentRoute = currentRoute,
-                    onReselectFootprints = { footprintsTab = if (footprintsTab == 0) 1 else 0 },
-                    onReselectFriends = { friendsTab = friendsTab.next() }
+                    onReselect = { route ->
+                        when (route) {
+                            "completed" -> footprintsTab = if (footprintsTab == 0) 1 else 0
+                            "progress" -> friendsTab = friendsTab.next()
+                            "shop" -> shopTab = shopTab.next()
+                        }
+                    }
                 )
             }
         }
@@ -228,10 +247,7 @@ fun MyNavGraph() {
                         launchSingleTop = true
                     }
                 },
-                onNavigateToMeet = {
-                    friendsTab = FriendsTab.MEET
-                    navController.navigateToTab("progress")
-                },
+                onNavigateToMeet = { goToShop(ShopTab.MEET) },
                 onNavigateToMembers = {
                     navController.navigate("members") {
                         launchSingleTop = true
@@ -250,9 +266,33 @@ fun MyNavGraph() {
             CollectionScreen(
                 selectedTab = friendsTab,
                 onSelectTab = { friendsTab = it },
+                onNavigateToShop = { goToShop(ShopTab.ACCESSORIES) }
+            )
+        }
+
+        composable(
+            route = "shop",
+            enterTransition = { EnterTransition.None },
+            exitTransition = { ExitTransition.None },
+            popEnterTransition = { EnterTransition.None },
+            popExitTransition = { ExitTransition.None }
+        ) {
+            ShopScreen(
+                selectedTab = shopTab,
+                onSelectTab = { shopTab = it },
                 onMeetingStarted = { navController.navigate("meet") { launchSingleTop = true } },
                 onNavigateToMain = { navController.navigateToTab("main") }
             )
+        }
+
+        composable(
+            route = "guide",
+            enterTransition = { EnterTransition.None },
+            exitTransition = { ExitTransition.None },
+            popEnterTransition = { EnterTransition.None },
+            popExitTransition = { ExitTransition.None }
+        ) {
+            GuideScreen(onNavigateToMeet = { goToShop(ShopTab.MEET) })
         }
 
         composable(
@@ -269,23 +309,21 @@ fun MyNavGraph() {
         }
 
         composable(route = "meet") { entry ->
-            // 만나기 탭에서 시작한 만남을 이어 가므로, 친구들 화면의 ViewModel을 함께 쓴다
-            val friendsEntry = remember(entry) { navController.getBackStackEntry("progress") }
+            // 만나기 탭에서 시작한 만남을 이어 가므로, 가게 화면의 ViewModel을 함께 쓴다
+            val shopEntry = remember(entry) { navController.getBackStackEntry("shop") }
             // 버튼을 연달아 눌러도 이 화면만 닫는다
             val close = { navController.popBackStack("meet", inclusive = true) }
             MeetScreen(
-                vm = viewModel(friendsEntry, factory = MeetViewModel.Factory),
+                vm = viewModel(shopEntry, factory = MeetViewModel.Factory),
                 onClose = { close() },
                 onDone = {
-                    friendsTab = FriendsTab.FRIENDS
                     close()
+                    goToFriends()
                 },
                 onNavigateToMembers = {
-                    friendsTab = FriendsTab.FRIENDS
-                    navController.navigate("members") {
-                        launchSingleTop = true
-                        popUpTo("meet") { inclusive = true }
-                    }
+                    close()
+                    goToFriends()
+                    navController.navigate("members") { launchSingleTop = true }
                 }
             )
         }

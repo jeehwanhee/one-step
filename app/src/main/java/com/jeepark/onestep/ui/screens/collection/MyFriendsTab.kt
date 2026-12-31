@@ -14,11 +14,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.jeepark.onestep.domain.model.PrevQuest
 import com.jeepark.onestep.domain.rules.questsTogether
+import com.jeepark.onestep.ui.animal.AccessorySlot
 import com.jeepark.onestep.ui.animal.Friend
+import com.jeepark.onestep.ui.animal.Wearable
 
-/** 친구들 화면의 내 친구 탭: 지금까지 만난 동물을 한 마리씩 본다. */
+/**
+ * 친구들 화면의 내 친구 탭: 지금까지 만난 동물을 한 마리씩 보고 꾸민다.
+ * @param onDress 친구 id와, 쓰는 곳마다 고른 악세서리의 id(안 쓰면 null).
+ */
 @Composable
-internal fun MyFriendsTab(friends: List<Friend>, completedQuests: List<PrevQuest>, modifier: Modifier = Modifier) {
+internal fun MyFriendsTab(
+    friends: List<Friend>,
+    wardrobe: List<Wearable>,
+    completedQuests: List<PrevQuest>,
+    onDress: (String, Map<AccessorySlot, String?>) -> Unit,
+    onGoToShop: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var isDressingUp by rememberSaveable { mutableStateOf(false) }
     // 기본값: 가장 최근에 만난 친구. 사용자가 직접 고르면 그 선택을 유지한다.
     var manuallySelectedId by rememberSaveable { mutableStateOf<String?>(null) }
     val selected = friends.firstOrNull { it.id == manuallySelectedId } ?: friends.lastOrNull() ?: return
@@ -39,7 +52,23 @@ internal fun MyFriendsTab(friends: List<Friend>, completedQuests: List<PrevQuest
         AnimalProfileCard(
             friend = selected,
             questCount = questsTogether(selected.pet, completedQuests),
+            onDressUp = { isDressingUp = true },
             modifier = Modifier.padding(top = 20.dp, bottom = 8.dp)
         )
     }
+
+    if (isDressingUp) DressUpSheet(
+        friend = selected,
+        friends = friends,
+        wardrobe = wardrobe,
+        onDone = {
+            isDressingUp = false
+            onDress(selected.id, it)
+        },
+        onGoToShop = {
+            isDressingUp = false
+            onGoToShop()
+        },
+        onDismiss = { isDressingUp = false },
+    )
 }

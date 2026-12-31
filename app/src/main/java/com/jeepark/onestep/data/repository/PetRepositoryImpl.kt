@@ -7,14 +7,18 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Transaction
 import com.google.firebase.firestore.firestore
 import com.jeepark.onestep.domain.model.FirestorePaths
+import com.jeepark.onestep.domain.model.OwnedAccessory
+import com.jeepark.onestep.domain.model.OwnedAccessoryFields
 import com.jeepark.onestep.domain.model.Pet
 import com.jeepark.onestep.domain.model.PetFields
 import com.jeepark.onestep.domain.model.User
 import com.jeepark.onestep.domain.model.UserFields
+import com.jeepark.onestep.domain.rules.BuyResult
 import com.jeepark.onestep.domain.rules.MEET_COST
 import com.jeepark.onestep.domain.rules.MeetResult
 import com.jeepark.onestep.domain.rules.PARK_CAPACITY
 import com.jeepark.onestep.domain.rules.STARTER_PAW_PRINTS
+import com.jeepark.onestep.domain.rules.purchase
 import com.jeepark.onestep.domain.rules.meetPet
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
@@ -71,6 +75,24 @@ class PetRepositoryImpl(private val auth: AuthRepository) : PetRepository {
         }
     }
 
+    override suspend fun buyAccessory(item: OwnedAccessory, price: Int, takenOff: Set<String>): Result<BuyResult> =
+        suspendRunCatching {
+            changeUser { user, doc ->
+                purchase(user, item, price).also { result ->
+                    if (result == BuyResult.BOUGHT) {
+                        update(doc, takenOff.associate { wearerPath(it) to null } + mapOf(
+                            "${UserFields.ACCESSORIES}.${item.id}" to item,
+                            UserFields.PAW_PRINTS to FieldValue.increment(-price.toLong()),
+                        ))
+                    }
+                }
+            }
+        }
+
+    override suspend fun setWearers(changes: Map<String, String?>): Result<Unit> = suspendRunCatching {
+        if (changes.isNotEmpty()) userDoc().update(changes.mapKeys { (id, _) -> wearerPath(id) }).awaitCompletion()
+    }
+
     /**
      * 서버의 최신 사용자 문서를 읽고 [change]가 정한 대로 한 번에 바꾼다.
      * 그사이 다른 곳에서 문서가 바뀌면 Firestore가 [change]를 다시 부른다.
@@ -93,6 +115,9 @@ class PetRepositoryImpl(private val auth: AuthRepository) : PetRepository {
 
     private fun petPath(petId: String, field: String? = null): String =
         listOfNotNull(UserFields.PETS, petId, field).joinToString(".")
+
+    private fun wearerPath(accessoryId: String): String =
+        "${UserFields.ACCESSORIES}.$accessoryId.${OwnedAccessoryFields.PET_ID}"
 
     private companion object {
         const val TIMEOUT_MILLIS = 10_000L

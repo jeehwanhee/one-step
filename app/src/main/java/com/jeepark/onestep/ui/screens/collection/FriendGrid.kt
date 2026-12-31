@@ -29,8 +29,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.jeepark.onestep.ui.animal.AnimalImage
 import com.jeepark.onestep.ui.animal.Friend
+import com.jeepark.onestep.ui.animal.FriendImage
 import com.jeepark.onestep.ui.components.flatShadow
 import com.jeepark.onestep.ui.theme.AmberText
 import com.jeepark.onestep.ui.theme.CreamSurface
@@ -77,7 +77,7 @@ internal fun FriendCard(
     onClick: () -> Unit,
     onClickLabel: String? = null,
 ) = GridCard(friend.name, isOutlined, onClick, onClickLabel = onClickLabel) {
-    AnimalImage(friend.animal, Modifier.size(36.dp))
+    FriendImage(friend, Modifier.size(36.dp))
 }
 
 /**

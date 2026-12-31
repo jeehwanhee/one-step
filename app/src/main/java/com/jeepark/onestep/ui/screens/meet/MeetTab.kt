@@ -22,7 +22,7 @@ import com.jeepark.onestep.ui.park.BushSprite
 import com.jeepark.onestep.ui.park.Meadow
 
 /**
- * 친구들 화면의 만나기 탭: 발자국을 쓰고 새 친구를 만날지 고른다.
+ * 가게 화면의 만나기 탭: 발자국을 쓰고 새 친구를 만날지 고른다.
  * @param onMeetingStarted 만남이 시작됐을 때. 나머지는 [MeetScreen]이 같은 [vm]으로 이어서 보여 준다.
  */
 @Composable

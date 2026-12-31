@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import com.jeepark.onestep.ui.animal.AnimalZone
+import com.jeepark.onestep.ui.animal.drawFriend
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -148,9 +149,6 @@ private fun DrawScope.drawResident(images: ParkImages, resident: ParkResident, s
     val foot = Offset(resident.position.x * scale, resident.position.y * scale)
     drawGroundMark(resident, foot, pose.lift, scale)
 
-    val sprite = resident.animal.sprite
-    val width = sprite.width * resident.pixelSize * scale
-    val height = sprite.height * resident.pixelSize * scale
     val body = Offset(foot.x, foot.y - pose.lift * scale)
     // 스프라이트 원본은 모두 왼쪽을 본다
     val mirror = if (resident.facesRight) -1f else 1f
@@ -160,12 +158,11 @@ private fun DrawScope.drawResident(images: ParkImages, resident: ParkResident, s
         rotate(pose.tilt, pivot = body)
         scale(pose.scaleX * mirror, pose.scaleY, pivot = body)
     }) {
-        drawImage(
-            image = sprite.image,
-            dstOffset = IntOffset((body.x - width / 2).roundToInt(), (body.y - resident.height * scale).roundToInt()),
-            dstSize = IntSize(width.roundToInt(), height.roundToInt()),
+        drawFriend(
+            friend = resident.friend,
+            topLeft = Offset(body.x - resident.width * scale / 2, body.y - resident.height * scale),
+            cell = resident.pixelSize * scale,
             colorFilter = images.animalFilter,
-            filterQuality = FilterQuality.None,
         )
     }
     resident.reaction?.let { drawReaction(it, resident, Offset(body.x, body.y - resident.height * scale), scale) }

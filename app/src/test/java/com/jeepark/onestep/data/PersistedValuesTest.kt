@@ -10,6 +10,8 @@ import com.jeepark.onestep.domain.model.GiveUpReason
 import com.jeepark.onestep.domain.model.IsolatedRecord
 import com.jeepark.onestep.domain.model.IsolatedRecordFields
 import com.jeepark.onestep.domain.model.Mood
+import com.jeepark.onestep.domain.model.OwnedAccessory
+import com.jeepark.onestep.domain.model.OwnedAccessoryFields
 import com.jeepark.onestep.domain.model.Pet
 import com.jeepark.onestep.domain.model.PetFields
 import com.jeepark.onestep.domain.model.PrevQuest
@@ -48,7 +50,7 @@ class PersistedValuesTest {
                 "initQuestions", "isolated", "isolatedLastModified", "isolatedHistory", "questsSinceAssessment",
                 "progress", "tier", "difficultyQueue", "questResultsQueue", "prevQuests", "lastAccessDate",
                 "notificationAgreed", "dailyQuestCount", "dailyQuestDate", "giveUpReasons",
-                "pawPrints", "pets",
+                "pawPrints", "pets", "accessories",
             ).sorted(),
             constantsOf(UserFields::class.java),
         )
@@ -61,6 +63,10 @@ class PersistedValuesTest {
         assertEquals(
             listOf("id", "animalId", "name", "metAt", "inPark", "x", "y", "personality", "favoriteSpot").sorted(),
             constantsOf(PetFields::class.java),
+        )
+        assertEquals(
+            listOf("id", "accessoryId", "boughtAt", "petId").sorted(),
+            constantsOf(OwnedAccessoryFields::class.java),
         )
         assertEquals(listOf("questName", "reason").sorted(), constantsOf(GiveUpEntryFields::class.java))
 
@@ -107,6 +113,7 @@ class PersistedValuesTest {
         assertEquals(emptySet<String>(), constantsOf(QuestFields::class.java).toSet() - writeOnly - propertiesOf(Quest::class.java))
         assertEquals(propertiesOf(IsolatedRecord::class.java), constantsOf(IsolatedRecordFields::class.java).toSet())
         assertEquals(propertiesOf(Pet::class.java), constantsOf(PetFields::class.java).toSet())
+        assertEquals(propertiesOf(OwnedAccessory::class.java), constantsOf(OwnedAccessoryFields::class.java).toSet())
         assertEquals(propertiesOf(PrevQuest::class.java), constantsOf(PrevQuestFields::class.java).toSet())
     }
 

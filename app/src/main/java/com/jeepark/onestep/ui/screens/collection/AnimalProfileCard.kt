@@ -21,10 +21,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jeepark.onestep.domain.rules.QuestDate
-import com.jeepark.onestep.ui.animal.AnimalImage
 import com.jeepark.onestep.ui.animal.Friend
+import com.jeepark.onestep.ui.animal.FriendImage
 import com.jeepark.onestep.ui.components.FlatCard
 import com.jeepark.onestep.ui.components.PersonalityBadge
+import com.jeepark.onestep.ui.components.SecondaryPillButton
 import com.jeepark.onestep.ui.theme.HeadingText
 import com.jeepark.onestep.ui.theme.MutedText
 import com.jeepark.onestep.ui.theme.SecondaryBackground
@@ -37,6 +38,7 @@ import com.jeepark.onestep.ui.theme.SecondaryBackground
 fun AnimalProfileCard(
     friend: Friend,
     questCount: Int,
+    onDressUp: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val animal = friend.animal
@@ -47,7 +49,7 @@ fun AnimalProfileCard(
         Column(modifier = Modifier.padding(20.dp)) {
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                AnimalImage(animal, Modifier.size(56.dp))
+                FriendImage(friend, Modifier.size(56.dp))
                 Box(modifier = Modifier.width(14.dp))
                 Column {
                     Text(
@@ -86,6 +88,7 @@ fun AnimalProfileCard(
             }
             ProfileInfoRow(label = "좋아하는 자리", value = friend.favoriteSpot.label)
             ProfileInfoRow(label = "함께한 퀘스트", value = "${questCount}개")
+            SecondaryPillButton(text = "꾸미기", onClick = onDressUp, minHeight = 48.dp, modifier = Modifier.padding(top = 12.dp))
         }
     }
 }

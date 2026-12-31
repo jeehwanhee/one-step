@@ -25,9 +25,9 @@ private val SHADOW_FILTER = ColorFilter.tint(Color(0xFFCDBF9F))
 /** 못 만난 동물의 이름 대신 쓰는 글. */
 internal const val UNKNOWN_NAME = "???"
 
-/** 친구들 화면의 도감 탭: 모든 동물을 보여 주고, 아직 못 만난 동물은 그림자로 가린다. */
+/** 도감: 모든 동물을 보여 주고, 아직 못 만난 동물은 그림자로 가린다. */
 @Composable
-internal fun GuideTab(guide: List<GuideEntry>, onMeet: () -> Unit, modifier: Modifier = Modifier) {
+internal fun AnimalGuideGrid(guide: List<GuideEntry>, onMeet: () -> Unit, modifier: Modifier = Modifier) {
     var openedId by rememberSaveable { mutableStateOf<String?>(null) }
 
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp)) {

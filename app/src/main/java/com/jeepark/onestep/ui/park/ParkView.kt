@@ -113,7 +113,7 @@ private fun AnimalSpeech(park: ParkState, size: IntSize) {
     val speech = park.speech ?: return
     val resident = park.residents.firstOrNull { it.id == park.selected?.id } ?: return
     val scale = LocalDensity.current.density * park.zoom
-    val head = (resident.position - MapPoint(0f, resident.altitude + resident.height) - park.camera) * scale
+    val head = (resident.position - MapPoint(0f, resident.altitude + resident.height + resident.friend.hatRise * resident.pixelSize) - park.camera) * scale
     if (head.x !in 0f..size.width.toFloat() || head.y !in 0f..size.height.toFloat()) return
     val slideStart = with(LocalDensity.current) { 12.dp.toPx() }
 

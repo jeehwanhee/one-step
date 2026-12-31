@@ -34,6 +34,7 @@ object UserFields {
     const val TIER = "tier"
     const val PAW_PRINTS = "pawPrints"
     const val PETS = "pets"
+    const val ACCESSORIES = "accessories"
     const val DIFFICULTY_QUEUE = "difficultyQueue"
     const val QUEST_RESULTS_QUEUE = "questResultsQueue"
     const val PREV_QUESTS = "prevQuests"
@@ -71,6 +72,14 @@ object PetFields {
     const val Y = "y"
     const val PERSONALITY = "personality"
     const val FAVORITE_SPOT = "favoriteSpot"
+}
+
+/** [OwnedAccessory]의 필드 이름(`users.accessories` 맵의 값). */
+object OwnedAccessoryFields {
+    const val ID = "id"
+    const val ACCESSORY_ID = "accessoryId"
+    const val BOUGHT_AT = "boughtAt"
+    const val PET_ID = "petId"
 }
 
 /** [PrevQuest]의 필드 이름(`users.prevQuests` 배열의 원소). */

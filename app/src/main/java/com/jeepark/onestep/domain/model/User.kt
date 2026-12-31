@@ -38,6 +38,8 @@ data class User(
     val pawPrints: Int = 0,
     /** 만난 동물들. 키는 [Pet.id]. 한 마리의 값 하나만 따로 고칠 수 있도록 배열이 아니라 맵이다. */
     val pets: Map<String, Pet> = emptyMap(),
+    /** 산 악세서리들. 키는 [OwnedAccessory.id]. */
+    val accessories: Map<String, OwnedAccessory> = emptyMap(),
 
     val lastAccessDate: Long = System.currentTimeMillis(), //최근 접속일
     val termAgreed: Boolean = true,

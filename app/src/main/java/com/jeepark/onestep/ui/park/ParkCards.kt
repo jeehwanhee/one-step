@@ -25,7 +25,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.jeepark.onestep.ui.animal.AnimalImage
+import com.jeepark.onestep.ui.animal.FriendImage
 import com.jeepark.onestep.ui.animal.Friend
 import com.jeepark.onestep.ui.components.FlatCard
 import com.jeepark.onestep.ui.components.PersonalityBadge
@@ -124,7 +124,7 @@ private fun AnimalRow(resident: ParkResident, onClick: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
         ) {
-            AnimalImage(resident.animal, Modifier.size(40.dp))
+            FriendImage(resident.friend, Modifier.size(40.dp))
             Column(Modifier.weight(1f)) {
                 Text(resident.friend.name, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = HeadingText, lineHeight = 22.sp)
                 Text(resident.friend.introduction(), fontSize = 12.sp, color = MutedText, lineHeight = 18.sp)

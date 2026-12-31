@@ -25,7 +25,7 @@ import com.jeepark.onestep.ui.theme.CreamBackground
 import com.jeepark.onestep.ui.theme.HeadingText
 import com.jeepark.onestep.ui.theme.MutedText
 
-/** 화면 제목 아래에 붙는 탭. 고른 탭은 아래 본문과 같은 색으로 이어진다. 발자취와 친구들 화면이 함께 쓴다. */
+/** 화면 제목 아래에 붙는 탭. 고른 탭은 아래 본문과 같은 색으로 이어진다. 발자취, 친구들, 가게 화면이 함께 쓴다. */
 @Composable
 fun HeaderTabs(labels: List<String>, selectedIndex: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     Row(

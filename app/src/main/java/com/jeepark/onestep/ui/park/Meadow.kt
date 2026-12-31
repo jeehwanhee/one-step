@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -72,3 +73,26 @@ private val TREES = listOf(0.17f to 116f, 0.5f to 76f, 0.83f to 104f)
 
 // 꽃: 왼쪽 위의 위치(너비·높이에 대한 비율)
 private val FLOWERS = listOf(0.83f to 0.38f, 0.09f to 0.82f, 0.80f to 0.86f)
+
+/** 나무 없이 풀만 있는 작은 풀밭. */
+@Composable
+internal fun GrassPatch(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+    Box(modifier.clip(RoundedCornerShape(20.dp)), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val cell = ART_CELL.dp.toPx()
+            drawRect(Color(0xFF000000L or GRASS.toLong()))
+            TUFTS.forEach { (x, y) ->
+                val left = size.width * x
+                val top = size.height * y
+                drawRect(TUFT_COLOR, Offset(left, top), Size(cell, cell * 2))
+                drawRect(TUFT_COLOR, Offset(left + cell * 2, top + cell), Size(cell, cell))
+            }
+        }
+        content()
+    }
+}
+
+private val TUFT_COLOR = Color(0xFF4F9438)
+
+// 풀: 왼쪽 위의 위치(너비·높이에 대한 비율)
+private val TUFTS = listOf(0.09f to 0.15f, 0.19f to 0.78f, 0.82f to 0.18f, 0.90f to 0.72f, 0.69f to 0.86f, 0.33f to 0.10f)
