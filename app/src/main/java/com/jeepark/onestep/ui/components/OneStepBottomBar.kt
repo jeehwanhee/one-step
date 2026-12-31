@@ -29,6 +29,13 @@ private val bottomNavItems = listOf(
     BottomNavItem(route = "progress", label = "친구들", icon = Icons.Filled.Favorite)
 )
 
+/** 하단 탭의 화면으로 간다. 떠나는 탭의 상태는 남겨 두었다가 돌아올 때 되살린다. */
+fun NavHostController.navigateToTab(route: String) = navigate(route) {
+    launchSingleTop = true
+    popUpTo("main") { saveState = true }
+    restoreState = true
+}
+
 /** 홈/친구들/발자취 세 화면 전용 하단 탭 바. 스와이프 대신 탭으로만 전환한다. */
 @Composable
 fun OneStepBottomBar(
@@ -46,11 +53,7 @@ fun OneStepBottomBar(
                         // 이미 발자취 화면에 있을 때 다시 누르면 이전 퀘스트/통계 탭을 토글
                         if (item.route == "completed") onReselectFootprints()
                     } else {
-                        navController.navigate(item.route) {
-                            launchSingleTop = true
-                            popUpTo("main") { saveState = true }
-                            restoreState = true
-                        }
+                        navController.navigateToTab(item.route)
                     }
                 },
                 icon = { Icon(imageVector = item.icon, contentDescription = item.label) },

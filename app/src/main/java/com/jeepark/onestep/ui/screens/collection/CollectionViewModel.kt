@@ -9,6 +9,7 @@ import com.jeepark.onestep.data.repository.UserRepository
 import com.jeepark.onestep.domain.model.PrevQuest
 import com.jeepark.onestep.domain.model.User
 import com.jeepark.onestep.oneStepApp
+import com.jeepark.onestep.ui.animal.AnimalRegistry
 import com.jeepark.onestep.ui.animal.Friend
 import com.jeepark.onestep.ui.animal.friends
 import kotlinx.coroutines.Job
@@ -32,6 +33,10 @@ class CollectionViewModel(
     private val _friends = MutableStateFlow<List<Friend>>(emptyList())
     val friends: StateFlow<List<Friend>> = _friends.asStateFlow()
 
+    private val _guide = MutableStateFlow<List<GuideEntry>>(emptyList())
+    /** 도감. 못 만난 동물도 들어 있다. */
+    val guide: StateFlow<List<GuideEntry>> = _guide.asStateFlow()
+
     private val _loadError = MutableStateFlow<String?>(null)
     val loadError: StateFlow<String?> = _loadError.asStateFlow()
 
@@ -54,7 +59,9 @@ class CollectionViewModel(
                 .collect { user ->
                     _user.value = user
                     _completedQuests.value = user.prevQuests.sortedByDescending { it.doneDate }
-                    _friends.value = user.friends()
+                    val friends = user.friends()
+                    _friends.value = friends
+                    _guide.value = animalGuide(friends, AnimalRegistry.all)
                 }
         }
     }

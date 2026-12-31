@@ -12,6 +12,7 @@ package com.jeepark.onestep.ui.animal
  * @param messages 눌렀을 때 말풍선으로 나오는 대사 중 하나가 무작위로 뽑힌다.
  * @param petLines 쓰다듬었을 때의 대사.
  * @param snackLines 간식을 줬을 때의 대사.
+ * @param habitat 도감에 나오는 "사는 곳". 실제로 다니는 곳은 [zone]이 정한다.
  */
 data class Animal(
     val id: String,
@@ -25,7 +26,7 @@ data class Animal(
     val messages: List<String>,
     val petLines: List<String>,
     val snackLines: List<String>,
-    val profile: AnimalProfile,
+    val habitat: String,
 )
 
 /** 동물이 사는 곳. 이 밖에는 놓을 수 없다. */
@@ -36,9 +37,3 @@ enum class AnimalZone {
     SKY,
     LAND_AND_POND,
 }
-
-/** 친구들 화면의 동물 프로필 카드에 표시되는 정보. */
-data class AnimalProfile(
-    val likes: String,
-    val habitat: String,
-)

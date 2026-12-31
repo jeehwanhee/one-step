@@ -20,6 +20,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -35,7 +38,7 @@ import com.jeepark.onestep.ui.theme.HeadingText
 import com.jeepark.onestep.ui.theme.PrimaryGreen
 import com.jeepark.onestep.ui.theme.SecondaryBackground
 
-// 만난 동물을 한 마리씩 카드로 늘어놓는 격자. 친구들 화면과 함께 지낼 친구 고르기 화면이 함께 쓴다.
+// 동물을 카드로 늘어놓는 격자. 내 친구, 도감, 함께 지낼 친구 고르기 화면이 함께 쓴다.
 
 /** 격자 위의 제목과 마리 수. */
 @Composable
@@ -51,13 +54,13 @@ internal fun FriendGridTitle(title: String, count: String, modifier: Modifier = 
 }
 
 @Composable
-internal fun FriendGrid(friends: List<Friend>, modifier: Modifier = Modifier, card: @Composable (Friend) -> Unit) {
+internal fun <T> FriendGrid(items: List<T>, modifier: Modifier = Modifier, card: @Composable (T) -> Unit) {
     // 카드는 화면 폭에 맞춰 커지는 정사각형이라 높이를 고정하면 넓은 화면에서 아랫줄이 잘린다. 내용 높이를 그대로 쓴다.
     Column(verticalArrangement = Arrangement.spacedBy(GRID_SPACING), modifier = modifier) {
-        friends.chunked(GRID_COLUMNS).forEach { rowFriends ->
+        items.chunked(GRID_COLUMNS).forEach { rowItems ->
             Row(horizontalArrangement = Arrangement.spacedBy(GRID_SPACING)) {
-                rowFriends.forEach { friend -> Box(Modifier.weight(1f)) { card(friend) } }
-                repeat(GRID_COLUMNS - rowFriends.size) { Spacer(Modifier.weight(1f)) }
+                rowItems.forEach { item -> Box(Modifier.weight(1f)) { card(item) } }
+                repeat(GRID_COLUMNS - rowItems.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
@@ -73,6 +76,23 @@ internal fun FriendCard(
     isOutlined: Boolean,
     onClick: () -> Unit,
     onClickLabel: String? = null,
+) = GridCard(friend.name, isOutlined, onClick, onClickLabel = onClickLabel) {
+    AnimalImage(friend.animal, Modifier.size(36.dp))
+}
+
+/**
+ * 그림 아래에 [name]을 적은 정사각형 카드.
+ * @param description 이름 대신 읽어 줄 말(화면 읽기용).
+ */
+@Composable
+internal fun GridCard(
+    name: String,
+    isOutlined: Boolean,
+    onClick: () -> Unit,
+    onClickLabel: String? = null,
+    description: String? = null,
+    backgroundColor: Color = CreamSurface,
+    picture: @Composable () -> Unit,
 ) {
     val shape = RoundedCornerShape(14.dp)
     // 기본은 정사각형, 글꼴이 커서 이름이 들어가지 않으면 세로로 늘어난다
@@ -85,15 +105,25 @@ internal fun FriendCard(
                 .heightIn(min = maxWidth)
                 .flatShadow(shape = shape, color = SecondaryBackground, offset = 2.dp)
                 .clip(shape)
-                .background(CreamSurface)
+                .background(backgroundColor)
                 .let { if (isOutlined) it.border(2.dp, PrimaryGreen, shape) else it }
                 .clickable(onClickLabel = onClickLabel, onClick = onClick)
-                .semantics { selected = isOutlined }
+                .semantics {
+                    selected = isOutlined
+                    description?.let { contentDescription = it }
+                }
                 .padding(horizontal = 4.dp)
         ) {
-            AnimalImage(friend.animal, Modifier.size(36.dp))
+            picture()
             Spacer(Modifier.height(2.dp))
-            Text(friend.name, fontSize = 10.sp, color = HeadingText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                name,
+                fontSize = 10.sp,
+                color = HeadingText,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = if (description == null) Modifier else Modifier.clearAndSetSemantics {}
+            )
         }
     }
 }

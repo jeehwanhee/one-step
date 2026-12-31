@@ -49,7 +49,9 @@ class MeetViewModelTest {
 
         assertEquals("고양이", f.met.friend.name)
         assertEquals(1, f.met.ordinal)
-        assertEquals(f.met.friend.personality.id, f.met.friend.pet.personality) // 만날 때 성격도 정해져 저장된다
+        // 만날 때 성격과 좋아하는 자리도 정해져 저장된다
+        assertEquals(f.met.friend.personality.id, f.met.friend.pet.personality)
+        assertEquals(f.met.friend.favoriteSpot.id, f.met.friend.pet.favoriteSpot)
         assertEquals(15, f.viewModel.pawPrints.value)
         assertEquals(listOf(f.met.friend.pet), f.users.user!!.pets.values.toList())
     }
@@ -136,6 +138,24 @@ class MeetViewModelTest {
         }
         assertEquals("치즈", nameAfter(" 치즈 "))
         assertEquals("고양이", nameAfter("  "))
+    }
+
+    @Test
+    fun `이름을 지어 주고 닫으면 처음으로 돌아가 다른 친구를 또 만날 수 있다`() {
+        val f = Fixture(User(pawPrints = 100))
+        f.viewModel.meet()
+        f.viewModel.finish()
+        assertEquals(MeetStage.Rustling, f.viewModel.stage.value) // 만나는 중에는 돌아가지 않는다
+
+        f.viewModel.reveal()
+        f.viewModel.finish()
+        assertEquals(MeetStage.Ready, f.viewModel.stage.value)
+
+        f.viewModel.meet()
+        f.viewModel.reveal()
+        assertEquals(2, f.met.ordinal)
+        assertEquals(0, f.viewModel.pawPrints.value)
+        assertEquals(2, f.users.user!!.pets.size)
     }
 
     @Test

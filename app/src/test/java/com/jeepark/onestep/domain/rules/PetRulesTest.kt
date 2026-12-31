@@ -1,11 +1,14 @@
 package com.jeepark.onestep.domain.rules
 
 import com.jeepark.onestep.domain.model.Pet
+import com.jeepark.onestep.domain.model.PrevQuest
 import com.jeepark.onestep.domain.model.User
 import com.jeepark.onestep.domain.model.petsInOrder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
+import java.time.Instant
+import java.time.ZoneId
 import kotlin.random.Random
 
 class PetRulesTest {
@@ -60,6 +63,16 @@ class PetRulesTest {
         assertEquals(3000.0, counts.getValue("흔함").toDouble(), 150.0)
         assertEquals(setOf("흔함", "드묾"), counts.keys)
         assertThrows(IllegalArgumentException::class.java) { pickWeighted(listOf("안 나옴"), random) { 0 } }
+    }
+
+    @Test
+    fun `함께한 퀘스트는 그 친구를 만난 뒤에 끝낸 것만 센다`() {
+        val seoul = ZoneId.of("Asia/Seoul")
+        val pet = duck.copy(metAt = Instant.parse("2026-12-13T01:00:00Z").toEpochMilli()) // 서울 10시
+        val completed = listOf("2026.12.13 09:59:59", "2026.12.13 10:00:00", "2026.12.20 08:00:00", "").map { PrevQuest(doneDate = it) }
+
+        assertEquals(2, questsTogether(pet, completed, seoul))
+        assertEquals(0, questsTogether(pet, emptyList(), seoul))
     }
 
     @Test

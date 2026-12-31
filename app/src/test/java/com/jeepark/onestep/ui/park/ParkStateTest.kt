@@ -20,10 +20,10 @@ class ParkStateTest {
         setFriends(AnimalRegistry.all.take(count).asFriends())
     }
 
-    /** 병아리 한 마리만 있는 공원. */
+    /** 병아리 한 마리만 공원 한가운데에 있는 공원. */
     private fun chickPark() = ParkState(Random(1)).apply {
         resize(view)
-        setFriends(listOf(friend(AnimalIds.CHICK)))
+        setFriends(listOf(friend(AnimalIds.CHICK, spot = MapPoint(675f, 908f))))
     }
 
     private fun ParkState.resident(id: String) = residents.first { it.id == id }

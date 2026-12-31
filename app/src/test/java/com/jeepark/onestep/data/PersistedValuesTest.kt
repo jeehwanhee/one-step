@@ -59,7 +59,7 @@ class PersistedValuesTest {
             constantsOf(PrevQuestFields::class.java),
         )
         assertEquals(
-            listOf("id", "animalId", "name", "metAt", "inPark", "x", "y", "personality").sorted(),
+            listOf("id", "animalId", "name", "metAt", "inPark", "x", "y", "personality", "favoriteSpot").sorted(),
             constantsOf(PetFields::class.java),
         )
         assertEquals(listOf("questName", "reason").sorted(), constantsOf(GiveUpEntryFields::class.java))

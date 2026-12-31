@@ -29,14 +29,17 @@ import com.jeepark.onestep.ui.theme.HeadingText
 import com.jeepark.onestep.ui.theme.MutedText
 import com.jeepark.onestep.ui.theme.SecondaryBackground
 
-/** 친구들 화면에서 고른 동물의 프로필을 보여주는 카드. */
+/**
+ * 친구들 화면에서 고른 동물의 프로필을 보여주는 카드.
+ * @param questCount 이 친구를 만난 뒤에 끝낸 퀘스트의 수.
+ */
 @Composable
 fun AnimalProfileCard(
     friend: Friend,
+    questCount: Int,
     modifier: Modifier = Modifier
 ) {
     val animal = friend.animal
-    val profile = animal.profile
     val metDate = remember(friend.pet.metAt) { QuestDate.formatDay(QuestDate.dayOf(friend.pet.metAt)) }
     val quote = animal.messages.firstOrNull() ?: ""
 
@@ -81,14 +84,14 @@ fun AnimalProfileCard(
                 Text(text = "성격", fontSize = 12.5.sp, color = MutedText, modifier = Modifier.weight(1f))
                 PersonalityBadge(friend.personality)
             }
-            ProfileInfoRow(label = "좋아하는 것", value = profile.likes)
-            ProfileInfoRow(label = "사는 곳", value = profile.habitat)
+            ProfileInfoRow(label = "좋아하는 자리", value = friend.favoriteSpot.label)
+            ProfileInfoRow(label = "함께한 퀘스트", value = "${questCount}개")
         }
     }
 }
 
 @Composable
-private fun ProfileInfoRow(label: String, value: String) {
+internal fun ProfileInfoRow(label: String, value: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()

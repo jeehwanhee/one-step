@@ -6,6 +6,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -42,11 +43,12 @@ internal fun loadSprite(file: String): PixelSprite {
 
 /** 동물 그림을 비율을 유지하며 가운데에 그린다. 픽셀이 뭉개지지 않게 늘린다. */
 @Composable
-fun AnimalImage(animal: Animal, modifier: Modifier = Modifier) = SpriteImage(animal.sprite, modifier)
+fun AnimalImage(animal: Animal, modifier: Modifier = Modifier, colorFilter: ColorFilter? = null) =
+    SpriteImage(animal.sprite, modifier, colorFilter)
 
 /** 픽셀 그림을 비율을 유지하며 가운데에 그린다. */
 @Composable
-fun SpriteImage(sprite: PixelSprite, modifier: Modifier = Modifier) {
+fun SpriteImage(sprite: PixelSprite, modifier: Modifier = Modifier, colorFilter: ColorFilter? = null) {
     val painter = remember(sprite) { BitmapPainter(sprite.image, filterQuality = FilterQuality.None) }
-    Image(painter = painter, contentDescription = null, modifier = modifier)
+    Image(painter = painter, contentDescription = null, modifier = modifier, colorFilter = colorFilter)
 }

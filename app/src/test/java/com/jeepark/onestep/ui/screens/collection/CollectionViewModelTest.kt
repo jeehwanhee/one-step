@@ -35,6 +35,7 @@ class CollectionViewModelTest {
         assertEquals(user, viewModel.user.value)
         assertEquals(listOf(later, earlier), viewModel.completedQuests.value) // 최신순 정렬
         assertEquals(listOf(chick, cat), viewModel.friends.value.map { it.pet }) // 만난 순서
+        assertEquals(setOf("chick", "cat"), viewModel.guide.value.filter { it.isMet }.map { it.animal.id }.toSet())
         assertNull(viewModel.loadError.value)
     }
 

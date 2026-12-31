@@ -1,7 +1,9 @@
 package com.jeepark.onestep.domain.rules
 
 import com.jeepark.onestep.domain.model.Pet
+import com.jeepark.onestep.domain.model.PrevQuest
 import com.jeepark.onestep.domain.model.User
+import java.time.ZoneId
 import kotlin.random.Random
 
 // 발자국과 동물 만나기 규칙 (순수 함수, Firebase/Android 의존 없음).
@@ -37,6 +39,12 @@ fun <T> pickWeighted(items: List<T>, random: Random, weightOf: (T) -> Int): T {
         ticket -= weightOf(item)
         ticket < 0
     }
+}
+
+/** [pet]을 만난 뒤에 끝낸 퀘스트의 수. 쉬고 있던 동안 끝낸 것도 센다. */
+fun questsTogether(pet: Pet, completed: List<PrevQuest>, zone: ZoneId = ZoneId.systemDefault()): Int {
+    val metDate = QuestDate.doneDateOf(pet.metAt, zone)
+    return completed.count { it.doneDate >= metDate }
 }
 
 sealed interface MeetResult {

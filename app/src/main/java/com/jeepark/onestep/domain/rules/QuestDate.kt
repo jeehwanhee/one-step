@@ -35,6 +35,10 @@ object QuestDate {
     fun doneDateNow(clock: Clock = Clock.systemDefaultZone()): String =
         LocalDateTime.now(clock).format(doneFormatter)
 
+    /** [epochMillis]를 `doneDate` 형식으로. 글자 순서가 시간 순서라서 `doneDate`와 바로 비교할 수 있다. */
+    fun doneDateOf(epochMillis: Long, zone: ZoneId = ZoneId.systemDefault()): String =
+        doneDateNow(Clock.fixed(Instant.ofEpochMilli(epochMillis), zone))
+
     /** 오늘 날짜 키(`dailyQuestDate` 형식). */
     fun todayKey(clock: Clock = Clock.systemDefaultZone()): String =
         LocalDate.now(clock).format(dayKeyFormatter)

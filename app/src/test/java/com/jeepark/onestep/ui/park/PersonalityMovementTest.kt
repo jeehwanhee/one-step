@@ -2,6 +2,7 @@ package com.jeepark.onestep.ui.park
 
 import com.jeepark.onestep.ui.animal.AnimalIds
 import com.jeepark.onestep.ui.animal.AnimalRegistry
+import com.jeepark.onestep.ui.animal.FavoriteSpot
 import com.jeepark.onestep.ui.animal.Personality
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -15,12 +16,12 @@ class PersonalityMovementTest {
         val walkedDistance = frames.zipWithNext { a, b -> a.position.distanceTo(b.position) }.sum()
         val restingShare = frames.count { it.action is ResidentAction.Resting } / frames.size.toFloat()
         val longestTrip = frames.mapNotNull { (it.action as? ResidentAction.Walking)?.walked }.maxOrNull() ?: 0f
-        fun averageDistanceTo(point: MapPoint) = frames.map { it.position.distanceTo(point) }.average()
+        fun shareNear(point: MapPoint) = frames.count { it.position.distanceTo(point) < 100f } / frames.size.toFloat()
     }
 
     private fun record(personality: Personality, neighbor: ParkResident? = null, walkSpeed: Float? = null): Record {
         val random = Random(7)
-        val cat = friend(AnimalIds.CAT).with(personality)
+        val cat = friend(AnimalIds.CAT).with(personality).with(FavoriteSpot.BENCH)
         val friend = cat.copy(animal = cat.animal.copy(walkSpeed = walkSpeed ?: cat.animal.walkSpeed))
         val start = ParkResident(friend, START, true, idle(random))
         return Record(
@@ -45,9 +46,9 @@ class PersonalityMovementTest {
     @Test
     fun `다정하면 다른 동물 곁에 있고 수줍으면 떨어져 있다`() {
         val neighbor = ParkResident(friend(AnimalIds.CHICK), START + MapPoint(120f, 0f), true, ResidentAction.Attending)
-        val affectionate = record(Personality.AFFECTIONATE, neighbor).averageDistanceTo(neighbor.position)
-        val shy = record(Personality.SHY, neighbor).averageDistanceTo(neighbor.position)
-        assertTrue("다정함 $affectionate, 수줍음 $shy", affectionate < 130 && shy > 170)
+        val affectionate = record(Personality.AFFECTIONATE, neighbor).shareNear(neighbor.position)
+        val shy = record(Personality.SHY, neighbor).shareNear(neighbor.position)
+        assertTrue("다정함 $affectionate, 수줍음 $shy", affectionate > 0.5f && shy < 0.15f)
     }
 
     @Test

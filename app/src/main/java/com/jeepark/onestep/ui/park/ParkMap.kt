@@ -1,6 +1,7 @@
 package com.jeepark.onestep.ui.park
 
 import com.jeepark.onestep.ui.animal.AnimalZone
+import com.jeepark.onestep.ui.animal.FavoriteSpot
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -84,13 +85,31 @@ internal object ParkMap {
         MapPoint(600f, 620f), MapPoint(840f, 840f), MapPoint(300f, 800f), MapPoint(640f, 1880f),
     )
 
+    /** [spot]이라고 부르는 곳들. 여러 마리가 좋아해도 겹치지 않게 몇 군데씩 있다. */
+    fun placesOf(spot: FavoriteSpot): List<MapPoint> = when (spot) {
+        FavoriteSpot.BENCH -> listOf(MapPoint(622f, 1066f), MapPoint(730f, 1112f), MapPoint(206f, 1424f), MapPoint(116f, 1474f))
+        FavoriteSpot.PICNIC_MAT -> listOf(MapPoint(230f, 1484f), MapPoint(332f, 1512f))
+        FavoriteSpot.POND_SIDE -> listOf(MapPoint(216f, 1212f), MapPoint(420f, 1126f), MapPoint(216f, 948f), MapPoint(92f, 976f))
+        FavoriteSpot.FLOWERS -> listOf(MapPoint(800f, 1480f), MapPoint(930f, 1470f), MapPoint(1060f, 1500f), MapPoint(740f, 1570f))
+        FavoriteSpot.TREE_SHADE -> listOf(MapPoint(956f, 930f), MapPoint(1016f, 790f), MapPoint(456f, 656f), MapPoint(496f, 1580f))
+        FavoriteSpot.SAND -> listOf(MapPoint(450f, 1634f), MapPoint(700f, 1630f), MapPoint(200f, 1630f), MapPoint(950f, 1630f))
+        FavoriteSpot.POND -> listOf(MapPoint(216f, 1080f), MapPoint(110f, 1080f), MapPoint(322f, 1080f))
+        FavoriteSpot.HILL -> listOf(MapPoint(200f, 410f), MapPoint(700f, 410f), MapPoint(1100f, 410f))
+        FavoriteSpot.CLOUD -> listOf(MapPoint(250f, 170f), MapPoint(720f, 280f), MapPoint(960f, 210f))
+        FavoriteSpot.BIG_ROCK -> listOf(MapPoint(930f, 1850f), MapPoint(1050f, 1910f))
+        FavoriteSpot.SMALL_ROCK -> listOf(MapPoint(250f, 2030f), MapPoint(130f, 2100f))
+        FavoriteSpot.SHALLOWS -> listOf(MapPoint(600f, 1776f), MapPoint(300f, 1776f), MapPoint(850f, 1776f))
+        FavoriteSpot.DEEP_SEA -> listOf(MapPoint(600f, 2130f), MapPoint(850f, 2110f), MapPoint(400f, 2110f))
+    }
+
     /**
      * 새로 온 [zone] 동물이 설 자리. [taken]은 이미 있는 동물들의 자리다.
-     * [HOME_SPOTS]에 빈 곳이 없으면 다른 동물들과 가장 멀리 떨어진 곳을 고른다.
+     * 좋아하는 자리([favorites])가 비어 있으면 거기에 서고, 그다음은 [HOME_SPOTS]다. 그곳에도 빈 곳이 없으면
+     * 다른 동물들과 가장 멀리 떨어진 곳을 고른다.
      */
-    fun homeSpot(zone: AnimalZone, taken: List<MapPoint>): MapPoint {
+    fun homeSpot(zone: AnimalZone, taken: List<MapPoint>, favorites: List<MapPoint> = emptyList()): MapPoint {
         fun room(point: MapPoint): Float = taken.minOfOrNull { it.distanceTo(point) } ?: Float.MAX_VALUE
-        return HOME_SPOTS.firstOrNull { canStand(zone, it) && room(it) >= HOME_SPACING }
+        return (favorites + HOME_SPOTS).firstOrNull { canStand(zone, it) && room(it) >= HOME_SPACING }
             ?: standableGrid(zone).maxBy(::room)
     }
 

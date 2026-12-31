@@ -127,6 +127,10 @@ private val ParkResident.movement: Movement get() = friend.personality.movement
 private fun ParkResident.pause(random: Random): ResidentAction.Idle =
     idle(random).let { it.copy(remaining = it.remaining * movement.pause) }
 
+/** 성격에 맞는 시간만큼 앉아 쉬기. */
+private fun ParkResident.rest(random: Random): ParkResident =
+    copy(action = ResidentAction.Resting((3f + random.nextFloat() * 4f) * movement.pause))
+
 private fun playTrick(random: Random) = ResidentAction.Playing(Trick.entries.random(random))
 
 private fun ParkResident.chooseNextAction(random: Random, others: List<MapPoint>): ParkResident {
@@ -137,19 +141,39 @@ private fun ParkResident.chooseNextAction(random: Random, others: List<MapPoint>
     // 스스로 움직이지 않는 동물은 늘 같은 모습으로 앉아 있다
     if (animal.walkSpeed == 0f) return copy(action = pause(random))
     if (random.nextFloat() < movement.restChance) {
-        return copy(action = ResidentAction.Resting((3f + random.nextFloat() * 4f) * movement.pause))
+        return rest(random)
     }
     val neighbor = others.minByOrNull { it.distanceTo(position) }
     val isTogether = neighbor != null && neighbor.distanceTo(position) < TOGETHER_DISTANCE
-    if (movement.company == Company.SEEKS && isTogether && random.nextFloat() < STAY_CHANCE) {
-        return copy(action = pause(random), facesRight = checkNotNull(neighbor).x >= position.x)
+    if (movement.company == Company.SEEKS && isTogether) {
+        if (random.nextFloat() < STAY_CHANCE) {
+            return copy(action = pause(random), facesRight = checkNotNull(neighbor).x >= position.x)
+        }
+        // 함께 있을 때는 좋아하는 자리보다 친구가 먼저다
+        if (random.nextFloat() < KEEP_COMPANY_CHANCE) return startWalking(random, others)
     }
-    return startWalking(random, others)
+    return visitFavoriteSpot(random) ?: startWalking(random, others)
+}
+
+/** 가끔 좋아하는 자리로 향하고, 거기 있을 때는 자주 쉰다. 이번에는 갈 마음이 없으면 null. */
+private fun ParkResident.visitFavoriteSpot(random: Random): ParkResident? {
+    val place = ParkMap.placesOf(friend.favoriteSpot).minBy { it.distanceTo(position) }
+    val distance = position.distanceTo(place)
+    if (distance < AT_FAVORITE_DISTANCE) {
+        return if (random.nextFloat() < movement.restChance + MORE_REST_AT_FAVORITE) rest(random) else null
+    }
+    if (random.nextFloat() >= GO_TO_FAVORITE_CHANCE) return null
+
+    // 한 번에 걷는 거리는 성격을 따른다. 곧장 갈 수 없으면 갈 수 있는 곳 가운데 가장 가까워지는 데로 돌아간다
+    val step = (distance - random.nextFloat() * AT_FAVORITE_DISTANCE).coerceAtMost(movement.distance.endInclusive)
+    val straight = position + (place - position) * (step / distance)
+    val target = if (ParkMap.isClearPath(animal.zone, position, straight)) straight
+    else reachableTargets(random).minByOrNull { it.distanceTo(place) } ?: return null
+    return walkTo(target)
 }
 
 private fun ParkResident.startWalking(random: Random, others: List<MapPoint>, pace: Float = 1f): ParkResident {
-    val targets = generateSequence { randomTarget(random) }.take(TARGET_ATTEMPTS)
-        .filter { ParkMap.isClearPath(animal.zone, position, it) }
+    val targets = reachableTargets(random)
     fun distanceToOthers(point: MapPoint) = others.minOfOrNull { it.distanceTo(point) } ?: Float.MAX_VALUE
     val target = when (movement.company) {
         Company.ANY -> targets.firstOrNull()
@@ -158,8 +182,16 @@ private fun ParkResident.startWalking(random: Random, others: List<MapPoint>, pa
         // 겹쳐 서지 않고 바로 옆에 선다
         Company.SEEKS -> targets.minByOrNull { abs(distanceToOthers(it) - BESIDE_DISTANCE) }
     } ?: return copy(action = pause(random))
-    return copy(action = ResidentAction.Walking(target, pace = pace), facesRight = target.x >= position.x)
+    return walkTo(target, pace)
 }
+
+private fun ParkResident.walkTo(target: MapPoint, pace: Float = 1f): ParkResident =
+    copy(action = ResidentAction.Walking(target, pace = pace), facesRight = target.x >= position.x)
+
+/** 아무 방향으로나 골라 본, 곧장 걸어갈 수 있는 곳들. */
+private fun ParkResident.reachableTargets(random: Random): Sequence<MapPoint> =
+    generateSequence { randomTarget(random) }.take(TARGET_ATTEMPTS)
+        .filter { ParkMap.isClearPath(animal.zone, position, it) }
 
 private fun ParkResident.randomTarget(random: Random): MapPoint {
     val angle = random.nextFloat() * 2 * PI
@@ -208,4 +240,10 @@ private const val BESIDE_DISTANCE = 65f
 private const val TOGETHER_DISTANCE = 100f
 private const val ALONE_DISTANCE = 200f
 private const val STAY_CHANCE = 0.6f
+private const val KEEP_COMPANY_CHANCE = 0.8f
 private const val TARGET_ATTEMPTS = 12
+
+// 좋아하는 자리
+private const val AT_FAVORITE_DISTANCE = 50f
+private const val GO_TO_FAVORITE_CHANCE = 0.4f
+private const val MORE_REST_AT_FAVORITE = 0.4f

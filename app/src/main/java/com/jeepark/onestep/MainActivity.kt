@@ -27,17 +27,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.jeepark.onestep.platform.permission.PermissionRequestPolicy
 import com.jeepark.onestep.ui.components.OneStepBottomBar
+import com.jeepark.onestep.ui.components.navigateToTab
 import com.jeepark.onestep.ui.screens.auth.AuthScreen
 import com.jeepark.onestep.ui.screens.collection.CollectionScreen
+import com.jeepark.onestep.ui.screens.collection.FriendsTab
 import com.jeepark.onestep.ui.screens.footprints.FootprintsScreen
 import com.jeepark.onestep.ui.screens.main.MainScreen
 import com.jeepark.onestep.ui.screens.meet.MeetScreen
+import com.jeepark.onestep.ui.screens.meet.MeetViewModel
 import com.jeepark.onestep.ui.screens.members.MembersScreen
 import com.jeepark.onestep.ui.screens.settings.SettingScreen
 import com.jeepark.onestep.ui.screens.signup.SignupScreen
@@ -110,6 +114,9 @@ fun MyNavGraph() {
     // 발자취 탭(이전 퀘스트/통계): 처음 진입 시 통계가 먼저 보이고,
     // 발자취 화면에 있는 상태에서 발자취 버튼을 다시 누르면 탭이 토글된다.
     var footprintsTab by remember { mutableIntStateOf(1) }
+
+    // 친구들 화면에서 보고 있는 탭. 새 친구를 만나고 나면 내 친구 탭으로 바꾼다.
+    var friendsTab by rememberSaveable { mutableStateOf(FriendsTab.FRIENDS) }
 
     // 메인 화면에서 공원만 크게 보는 중인지. 하단 탭도 함께 숨긴다.
     var isParkFullScreen by rememberSaveable { mutableStateOf(false) }
@@ -221,9 +228,8 @@ fun MyNavGraph() {
                     }
                 },
                 onNavigateToMeet = {
-                    navController.navigate("meet") {
-                        launchSingleTop = true
-                    }
+                    friendsTab = FriendsTab.MEET
+                    navController.navigateToTab("progress")
                 },
                 onNavigateToMembers = {
                     navController.navigate("members") {
@@ -240,7 +246,12 @@ fun MyNavGraph() {
             popEnterTransition = { EnterTransition.None },
             popExitTransition = { ExitTransition.None }
         ) {
-            CollectionScreen(onNavigateToMeet = { navController.navigate("meet") { launchSingleTop = true } })
+            CollectionScreen(
+                selectedTab = friendsTab,
+                onSelectTab = { friendsTab = it },
+                onMeetingStarted = { navController.navigate("meet") { launchSingleTop = true } },
+                onNavigateToMain = { navController.navigateToTab("main") }
+            )
         }
 
         composable(
@@ -256,12 +267,20 @@ fun MyNavGraph() {
             )
         }
 
-        composable(route = "meet") {
+        composable(route = "meet") { entry ->
+            // 만나기 탭에서 시작한 만남을 이어 가므로, 친구들 화면의 ViewModel을 함께 쓴다
+            val friendsEntry = remember(entry) { navController.getBackStackEntry("progress") }
+            // 버튼을 연달아 눌러도 이 화면만 닫는다
+            val close = { navController.popBackStack("meet", inclusive = true) }
             MeetScreen(
-                // 버튼을 연달아 눌러도 이 화면만 닫는다
-                onNavigateBack = { navController.popBackStack("meet", inclusive = true) },
-                onNavigateToMain = { navController.popBackStack("main", inclusive = false) },
+                vm = viewModel(friendsEntry, factory = MeetViewModel.Factory),
+                onClose = { close() },
+                onDone = {
+                    friendsTab = FriendsTab.FRIENDS
+                    close()
+                },
                 onNavigateToMembers = {
+                    friendsTab = FriendsTab.FRIENDS
                     navController.navigate("members") {
                         launchSingleTop = true
                         popUpTo("meet") { inclusive = true }

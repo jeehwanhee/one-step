@@ -162,6 +162,11 @@ class MeetViewModel(
         return friend.copy(pet = friend.pet.copy(name = name))
     }
 
+    /** 이름까지 지어 주고 화면을 닫는다. 다음 친구를 또 만날 수 있게 처음으로 돌아간다. */
+    fun finish() {
+        if (_stage.value is MeetStage.Met) _stage.value = MeetStage.Ready
+    }
+
     companion object {
         /** 앱 컨테이너의 실제 구현체를 연결한 ViewModel 팩토리. */
         val Factory: ViewModelProvider.Factory = viewModelFactory {

@@ -60,7 +60,7 @@
 | `data/local` | 이 기기에 저장하는 값(SharedPreferences) |
 | `platform/` | 알림(WorkManager), 권한 요청 — Android 프레임워크와 맞닿는 부분 |
 | `ui/screens/<기능>` | 화면과 그 ViewModel (`start`·`auth`·`signup`·`survey`·`main`·`collection`·`footprints`·`settings`) |
-| `ui/animal`, `ui/park` | 동물 목록·스프라이트, 공원 장면 (새 동물은 `app/src/main/resources/animals/`에 PNG를 넣고 `animal_texts.txt`에 항목을 적어 추가, 성격의 이름·확률·대사는 `personality_texts.txt`, 안부 알림 문구는 같은 폴더의 `check_in_texts.txt`에서 수정) |
+| `ui/animal`, `ui/park` | 동물 목록·스프라이트, 공원 장면 (새 동물은 `app/src/main/resources/animals/`에 PNG를 넣고 `animal_texts.txt`에 항목을 적어 추가, 성격의 이름·확률·대사는 `personality_texts.txt`, 좋아하는 자리의 이름은 `FavoriteSpot.kt`·위치는 `ParkMap.kt`, 안부 알림 문구는 같은 폴더의 `check_in_texts.txt`에서 수정) |
 | `ui/components`, `ui/theme` | 공용 컴포넌트, 테마 |
 
 ---

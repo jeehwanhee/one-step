@@ -23,26 +23,35 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jeepark.onestep.ui.animal.AnimalImage
 import com.jeepark.onestep.ui.animal.Friend
 import com.jeepark.onestep.ui.components.dialogs.MessageDialog
-import com.jeepark.onestep.ui.components.dialogs.SaveProblemDialog
 import com.jeepark.onestep.ui.theme.CreamBackground
 import kotlinx.coroutines.delay
 
-/** 발자국을 쓰고 새 친구를 만나는 화면. 고르기 → 덤불이 흔들림 → 만나서 이름 짓기. */
+/**
+ * [MeetTab]에서 시작한 만남을 이어서 보여 주는 전체 화면. 덤불이 흔들림 → 만나서 이름 짓기.
+ * @param vm 만나기 탭과 함께 쓰는 것이어야 한다.
+ * @param onClose 만나지 못했을 때. 만나기 탭이 까닭을 알려 준다.
+ * @param onDone 이름까지 지어 주었을 때.
+ */
 @Composable
 fun MeetScreen(
-    onNavigateBack: () -> Unit,
-    onNavigateToMain: () -> Unit,
+    vm: MeetViewModel,
+    onClose: () -> Unit,
+    onDone: () -> Unit,
     onNavigateToMembers: () -> Unit,
     modifier: Modifier = Modifier,
-    vm: MeetViewModel = viewModel(factory = MeetViewModel.Factory),
 ) {
-    val pawPrints by vm.pawPrints.collectAsState()
-    val stage by vm.stage.collectAsState()
-    val problem by vm.problem.collectAsState()
+    val latest by vm.stage.collectAsState()
+    // 처음으로 돌아가면 이 화면은 닫힌다. 닫히는 동안에는 보이던 장면을 그대로 둔다
+    var stage by remember { mutableStateOf(latest) }
+    LaunchedEffect(latest) { if (latest == MeetStage.Ready) onClose() else stage = latest }
+
+    fun leave(navigate: () -> Unit) {
+        navigate()
+        vm.finish()
+    }
     // 이름을 지어 준 뒤, 자리가 없어 쉬게 된 친구
     var waitingFriend by remember { mutableStateOf<Friend?>(null) }
 
@@ -50,8 +59,7 @@ fun MeetScreen(
     var hasEmerged by rememberSaveable { mutableStateOf(false) }
     val met = stage as? MeetStage.Met
     val scene = when (stage) {
-        MeetStage.Ready -> MeetScene.READY
-        MeetStage.Rustling -> MeetScene.BUSH
+        MeetStage.Ready, MeetStage.Rustling -> MeetScene.BUSH
         is MeetStage.Met -> if (hasEmerged) MeetScene.NAMING else MeetScene.BUSH
     }
 
@@ -63,12 +71,6 @@ fun MeetScreen(
     ) { shown ->
         Box(Modifier.fillMaxSize().background(CreamBackground).imePadding().padding(horizontal = 16.dp)) {
             when (shown) {
-                MeetScene.READY -> ReadyContent(
-                    pawPrints = pawPrints,
-                    onBack = onNavigateBack,
-                    onMeet = vm::meet,
-                    onGoToQuest = onNavigateToMain,
-                )
                 MeetScene.BUSH -> {
                     // 이미 발자국을 썼으므로, 뒤로 가기는 나가기가 아니라 바로 보기로 받는다
                     BackHandler { vm.reveal() }
@@ -82,26 +84,19 @@ fun MeetScreen(
                     met = met,
                     onDone = { name ->
                         val friend = vm.nameFriend(name)
-                        if (friend == null || friend.pet.inPark) onNavigateBack() else waitingFriend = friend
+                        if (friend == null || friend.pet.inPark) leave(onDone) else waitingFriend = friend
                     },
                 )
             }
         }
     }
 
-    problem?.let {
-        SaveProblemDialog(
-            problem = it,
-            failedTitle = "새 친구를 만나지 못했어요",
-            unchanged = "발자국은 그대로 있어요.",
-            onRetry = vm::retry,
-            onDismiss = vm::dismissProblem,
-        )
+    waitingFriend?.let {
+        NoRoomDialog(it, onChoose = { leave(onNavigateToMembers) }, onDismiss = { leave(onDone) })
     }
-    waitingFriend?.let { NoRoomDialog(it, onChoose = onNavigateToMembers, onDismiss = onNavigateBack) }
 }
 
-private enum class MeetScene { READY, BUSH, NAMING }
+private enum class MeetScene { BUSH, NAMING }
 
 /** 앞으로 갈 때는 다음 장면이 지금 장면 위로 서서히 덮인다. 둘 다 흐려지면 같은 풀밭이 깜빡여 보인다. */
 private fun sceneTransition(isForward: Boolean): ContentTransform {

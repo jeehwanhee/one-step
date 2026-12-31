@@ -307,7 +307,7 @@ class ParkState(private val random: Random = Random.Default) {
 
     private fun Friend.arrive(taken: List<MapPoint>) = ParkResident(
         friend = this,
-        position = savedSpot() ?: ParkMap.homeSpot(animal.zone, taken),
+        position = savedSpot() ?: ParkMap.homeSpot(animal.zone, taken, ParkMap.placesOf(favoriteSpot)),
         facesRight = random.nextBoolean(),
         action = idle(random),
     )

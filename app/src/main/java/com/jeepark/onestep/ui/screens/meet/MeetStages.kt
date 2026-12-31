@@ -31,7 +31,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,10 +43,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalFocusManager
@@ -59,21 +56,15 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
-import com.jeepark.onestep.domain.rules.MEET_COST
 import com.jeepark.onestep.domain.rules.PET_NAME_MAX_LENGTH
 import com.jeepark.onestep.domain.rules.limitPetName
-import com.jeepark.onestep.domain.rules.pawPrintsNeeded
 import com.jeepark.onestep.ui.animal.Animal
 import com.jeepark.onestep.ui.animal.PixelSprite
 import com.jeepark.onestep.ui.animal.SpriteImage
-import com.jeepark.onestep.ui.components.ActionPillButton
-import com.jeepark.onestep.ui.components.BackTitleBar
 import com.jeepark.onestep.ui.components.ButtonShape
 import com.jeepark.onestep.ui.components.FlatCard
-import com.jeepark.onestep.ui.components.PawPrintCount
 import com.jeepark.onestep.ui.components.PersonalityBadge
 import com.jeepark.onestep.ui.components.PrimaryPillButton
-import com.jeepark.onestep.ui.components.SecondaryPillButton
 import com.jeepark.onestep.ui.park.BushSprite
 import com.jeepark.onestep.ui.park.Meadow
 import com.jeepark.onestep.ui.theme.AmberText
@@ -82,45 +73,9 @@ import com.jeepark.onestep.ui.theme.HeadingText
 import com.jeepark.onestep.ui.theme.MutedText
 import com.jeepark.onestep.ui.theme.PrimaryGreen
 import com.jeepark.onestep.ui.theme.PrimaryGreenShadow
-import com.jeepark.onestep.ui.theme.SecondaryBorder
 import kotlinx.coroutines.delay
 
-// 새 친구 만나기 화면의 세 장면.
-
-// ===== 고르기 =====
-
-@Composable
-internal fun ReadyContent(pawPrints: Int?, onBack: () -> Unit, onMeet: () -> Unit, onGoToQuest: () -> Unit) {
-    Column(Modifier.fillMaxSize()) {
-        BackTitleBar("새 친구 만나기", onBack = onBack) { pawPrints?.let { PawPrintCount(it) } }
-        Meadow(Modifier.fillMaxWidth().weight(1f)) {
-            StandingSprite(BushSprite, width = BUSH_WIDTH, modifier = Modifier.offset(y = 32.dp))
-        }
-        Column(
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier.padding(top = 24.dp, bottom = 24.dp)
-        ) {
-            // 발자국 수를 아직 모르면 자리만 비워 둔다
-            Title(pawPrints?.let(::readyTitle).orEmpty())
-            LinearProgressIndicator(
-                progress = { ((pawPrints ?: 0) / MEET_COST.toFloat()).coerceAtMost(1f) },
-                color = PrimaryGreen,
-                trackColor = SecondaryBorder,
-                strokeCap = StrokeCap.Round,
-                gapSize = 0.dp,
-                drawStopIndicator = {},
-                modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp))
-            )
-            Spacer(Modifier.height(4.dp))
-            ActionPillButton(
-                text = "발자국 ${MEET_COST}개로 만나기",
-                enabled = pawPrints != null && pawPrintsNeeded(pawPrints) == 0,
-                onClick = onMeet,
-            )
-            SecondaryPillButton(text = "퀘스트 하러 가기", onClick = onGoToQuest, minHeight = 52.dp)
-        }
-    }
-}
+// 새 친구 만나기 화면의 두 장면.
 
 // ===== 덤불이 흔들리고 동물이 나옴 =====
 
@@ -314,7 +269,7 @@ private fun NameField(name: String, onNameChange: (String) -> Unit) {
 // ===== 함께 쓰는 것 =====
 
 @Composable
-private fun Title(text: String, modifier: Modifier = Modifier, fontSize: Int = 17) = Text(
+internal fun Title(text: String, modifier: Modifier = Modifier, fontSize: Int = 17) = Text(
     text,
     fontSize = fontSize.sp,
     fontWeight = FontWeight.Bold,
@@ -328,7 +283,7 @@ private fun spriteHeight(sprite: PixelSprite, width: Dp): Dp = width / maxOf(spr
 
 /** 발밑에 그림자를 깔고 [sprite]를 세운다. 그림 아래쪽의 빈 줄은 빼고 발을 그림자에 맞춘다. */
 @Composable
-private fun StandingSprite(
+internal fun StandingSprite(
     sprite: PixelSprite,
     width: Dp,
     modifier: Modifier = Modifier,
@@ -344,11 +299,11 @@ private fun StandingSprite(
     }
 }
 
-private val BUSH_WIDTH = 240.dp
+internal val BUSH_WIDTH = 240.dp
 private val BUSH_HEIGHT = spriteHeight(BushSprite, BUSH_WIDTH)
 private val ANIMAL_SIZE = 160.dp
 
-/** 풀밭이 시작하는 높이. 제목 줄이 없는 장면도 있는 장면과 같은 곳에서 시작한다. */
+/** 풀밭이 시작하는 높이. 두 장면이 같은 곳에서 시작해야 이어져 보인다. */
 private val SCENE_TOP = 76.dp
 private val NAMING_SCENE_HEIGHT = 360.dp
 private const val NAMING_FOOT_GAP = 0.08f

@@ -3,6 +3,7 @@ package com.jeepark.onestep.ui.park
 import com.jeepark.onestep.domain.model.Pet
 import com.jeepark.onestep.ui.animal.Animal
 import com.jeepark.onestep.ui.animal.AnimalRegistry
+import com.jeepark.onestep.ui.animal.FavoriteSpot
 import com.jeepark.onestep.ui.animal.Friend
 import com.jeepark.onestep.ui.animal.Personality
 
@@ -15,6 +16,9 @@ internal fun friend(animalId: String, id: String = animalId, name: String = anim
 
 /** 성격만 바꾼 친구. */
 internal fun Friend.with(personality: Personality): Friend = copy(pet = pet.copy(personality = personality.id))
+
+/** 좋아하는 자리만 바꾼 친구. */
+internal fun Friend.with(spot: FavoriteSpot): Friend = copy(pet = pet.copy(favoriteSpot = spot.id))
 
 /** 동물마다 한 마리씩. */
 internal fun List<Animal>.asFriends(): List<Friend> =
