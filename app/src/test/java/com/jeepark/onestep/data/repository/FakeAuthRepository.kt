@@ -14,6 +14,13 @@ class FakeAuthRepository(
     /** [deleteAuthAccount]가 돌려줄 결과. */
     var deleteAuthResult: Result<Unit> = Result.success(Unit)
 
+    /** [idToken]이 돌려줄 토큰. 새로 받으면 [refreshedToken]으로 바뀐다. */
+    var token: String? = "token-1"
+    var refreshedToken: String? = "token-2"
+
+    /** [idToken]이 던질 예외. */
+    var idTokenError: Exception? = null
+
     var signOutCount = 0
         private set
     var deleteAuthCount = 0
@@ -22,6 +29,13 @@ class FakeAuthRepository(
     override val currentUid: String? get() = uid
 
     override val currentEmail: String? get() = email
+
+    override suspend fun idToken(forceRefresh: Boolean): String? {
+        idTokenError?.let { throw it }
+        if (uid == null) return null
+        if (forceRefresh) token = refreshedToken
+        return token
+    }
 
     override fun googleSignInIntent(): Intent = Intent()
 

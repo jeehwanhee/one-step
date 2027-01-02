@@ -13,6 +13,12 @@ interface AuthRepository {
     /** 로그인한 사용자의 이메일. 로그인하지 않았거나 이메일이 없으면 null. */
     val currentEmail: String?
 
+    /**
+     * 서버 요청에 붙이는 Firebase ID 토큰. 로그인하지 않았으면 null.
+     * [forceRefresh]가 true면 저장된 토큰을 쓰지 않고 새로 받는다. 토큰을 받지 못하면 예외를 던진다.
+     */
+    suspend fun idToken(forceRefresh: Boolean = false): String?
+
     /** 구글 로그인 화면을 띄우는 인텐트. */
     fun googleSignInIntent(): Intent
 

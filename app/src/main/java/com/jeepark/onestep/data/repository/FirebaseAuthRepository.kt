@@ -22,6 +22,9 @@ class FirebaseAuthRepository(private val app: Application) : AuthRepository {
 
     override val currentEmail: String? get() = auth.currentUser?.email
 
+    override suspend fun idToken(forceRefresh: Boolean): String? =
+        auth.currentUser?.getIdToken(forceRefresh)?.await()?.token
+
     private fun googleClient(): GoogleSignInClient {
         val options = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
             .requestIdToken(app.getString(R.string.default_web_client_id))
